@@ -92,6 +92,16 @@ void NewSave::LoadDBShopSave(SQLite3Wrapper& db, std::vector<Shop>& data)
     readValues(db, "shop", data);
 }
 
+void NewSave::SaveDBSectSave(SQLite3Wrapper& db, const std::vector<Sect>& data)
+{
+    writeValues(db, "sect", data);
+}
+
+void NewSave::LoadDBSectSave(SQLite3Wrapper& db, std::vector<Sect>& data)
+{
+    readValues(db, "sect", data);
+}
+
 int NewSave::runSql(SQLite3Wrapper& db, const std::string& cmd)
 {
     int r = db.execute(cmd);

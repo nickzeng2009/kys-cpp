@@ -70,6 +70,7 @@ void Save::updateAllPtrVector()
     toPtrVector(submap_infos_mem_, submap_infos_);
     toPtrVector(magics_mem_, magics_);
     toPtrVector(shops_mem_, shops_);
+    toPtrVector(sects_mem_, sects_);
 }
 
 bool Save::load(int num)
@@ -402,6 +403,7 @@ void Save::saveRToDB(SQLite3Wrapper& db)
     NewSave::SaveDBSubMapInfoSave(db, submap_infos_mem_);
     NewSave::SaveDBMagicSave(db, magics_mem_);
     NewSave::SaveDBShopSave(db, shops_mem_);
+    NewSave::SaveDBSectSave(db, sects_mem_);
     db.CommitTransaction();
 }
 
@@ -414,6 +416,7 @@ void Save::loadRFromDB(SQLite3Wrapper& db)
     NewSave::LoadDBSubMapInfoSave(db, submap_infos_mem_);
     NewSave::LoadDBMagicSave(db, magics_mem_);
     NewSave::LoadDBShopSave(db, shops_mem_);
+    NewSave::LoadDBSectSave(db, sects_mem_);
 }
 
 void Save::runSql(const std::string& cmd)

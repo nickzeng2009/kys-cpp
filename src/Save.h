@@ -53,6 +53,7 @@ private:
     std::vector<Item> items_mem_;
     std::vector<SubMapInfo> submap_infos_mem_;
     std::vector<Shop> shops_mem_;
+    std::vector<Sect> sects_mem_;
 
     //下面保存的是指针，大部分时候使用
     std::vector<Role*> roles_;
@@ -60,6 +61,7 @@ private:
     std::vector<Item*> items_;
     std::vector<SubMapInfo*> submap_infos_;
     std::vector<Shop*> shops_;
+    std::vector<Sect*> sects_;
 
     std::map<std::string, Role*> roles_by_name_;
     std::map<std::string, Item*> items_by_name_;
@@ -129,6 +131,12 @@ public:
         }
         return shops_[i];
     }
+    Sect* getSect(int i)
+    {
+        if (i < 0 || i >= (int)sects_.size()) { return nullptr; }
+        return sects_[i];
+    }
+    size_t getSectCount() { return sects_.size(); }
 
     Role* getTeamMate(int i);
     int getTeamMateID(int i) { return Team[i]; }

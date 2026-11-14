@@ -328,6 +328,28 @@ struct glz::meta<Shop>
     );
 };
 
+template <>
+struct glz::meta<Sect>
+{
+    using T = Sect;
+    static constexpr auto value = object(
+        "编号", &T::ID,
+        "名称", &T::Name,
+        "据点", &T::SubMapID,
+        "正邪", &T::GoodBad,
+        "镇派武功1", [](auto&& s) -> auto& { return s.Magics[0]; },
+        "镇派武功2", [](auto&& s) -> auto& { return s.Magics[1]; },
+        "镇派武功3", [](auto&& s) -> auto& { return s.Magics[2]; },
+        "镇派武功4", [](auto&& s) -> auto& { return s.Magics[3]; },
+        "镇派武功5", [](auto&& s) -> auto& { return s.Magics[4]; },
+        "镇派武功6", [](auto&& s) -> auto& { return s.Magics[5]; },
+        "需资质", &T::NeedIQ,
+        "需品德", &T::NeedMorality,
+        "性别限制", &T::NeedSexual,
+        "掌门", &T::LeaderID
+    );
+};
+
 // ===== NewSave class =====
 
 class NewSave
@@ -414,6 +436,9 @@ public:
     // 商店
     static void SaveDBShopSave(SQLite3Wrapper& db, const std::vector<Shop>& data);
     static void LoadDBShopSave(SQLite3Wrapper& db, std::vector<Shop>& data);
+    // 门派
+    static void SaveDBSectSave(SQLite3Wrapper& db, const std::vector<Sect>& data);
+    static void LoadDBSectSave(SQLite3Wrapper& db, std::vector<Sect>& data);
 
 public:
     static int runSql(SQLite3Wrapper& db, const std::string& cmd);

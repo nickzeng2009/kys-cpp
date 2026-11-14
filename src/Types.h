@@ -535,3 +535,17 @@ struct ShopSave
 struct Shop : ShopSave
 {
 };
+
+// 门派定义（静态表 sect，随新开档拷贝）
+struct Sect
+{
+    int ID = 0;
+    std::string Name;
+    int SubMapID = -1;      // 据点子地图编号
+    int GoodBad = 0;        // 0 正 1 邪
+    int Magics[6] = {};     // 门派可学武功编号，0 为空位
+    int NeedIQ = 0;         // 资质下限
+    int NeedMorality = 0;   // 品德下限
+    int NeedSexual = -1;    // -1 不限 0 男 1 女
+    int LeaderID = -1;      // 掌门角色编号
+};
