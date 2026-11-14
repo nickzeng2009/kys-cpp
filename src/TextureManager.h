@@ -92,10 +92,17 @@ public:
     void renderTexture(TextureWarpper* tex, int x, int y, const RenderInfo& info = {}, int w = -1, int h = -1);
     void renderTexture(const std::string& path, int num, int x, int y, const RenderInfo& info = {}, int w = -1, int h = -1)
     {
-        renderTexture(getTexture(path, num), x, y, info, w, h);
+        auto tex = getTexture(path, num);
+        if (tex == nullptr)
+        {
+            // 资源文件缺失时生成占位贴图（规格：门派色+姓名牌，真图放入后自动优先）
+            tex = getPlaceholder(path, num);
+        }
+        renderTexture(tex, x, y, info, w, h);
     }
 
     TextureWarpper* getTexture(const std::string& path, int num);
+    TextureWarpper* getPlaceholder(const std::string& path, int num);
     int getTextureGroupCount(const std::string& path);
     TextureGroup* getTextureGroup(const std::string& path);
     void setLoadFromPath(int l) { load_from_path_ = l; }

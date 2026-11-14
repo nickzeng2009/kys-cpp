@@ -71,6 +71,14 @@ Console::Console()
             LOG("cifa script not found: {}\n", path);
         }
     }
+    else if (splits[0] == "tex" && splits.size() >= 3)
+    {
+        auto p = splits[1];
+        int n = std::stoi(splits[2]);
+        TextureManager::getInstance()->renderTexture(p, n, 200, 200);
+        int cnt = TextureManager::getInstance()->getTextureGroupCount(p);
+        LOG("tex {}/{} group count={}\n", p, n, cnt);
+    }
     else if (RunNode::getPointerFromRoot<SubScene>() == nullptr
         && (code == "chuansong" || code == "teleport" || code == "mache" || code == ""))
     {

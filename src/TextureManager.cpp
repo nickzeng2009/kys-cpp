@@ -1,6 +1,8 @@
 ﻿#include "TextureManager.h"
+#include "Font.h"
 #include "GameUtil.h"
 #include "RunNode.h"
+#include "Save.h"
 #include "UIRenderer.h"
 #include "filefunc.h"
 #include "strfunc.h"
@@ -353,4 +355,43 @@ void TextureManager::renderTexture(TextureWarpper* tex, int x, int y, const Rend
         engine->setColor(tex->tex_white, { 255, 255, 255, info.white });
         engine->renderTexture(tex->tex_white, r.x - tex->dx, r.y - tex->dy, r.w, r.h, info.angle);
     }
+}
+
+TextureWarpper* TextureManager::getPlaceholder(const std::string& path, int num)
+{
+    // 一期六派色：少林黄/武当蓝/华山青/明教红/丐帮褐/古墓紫，散人灰
+    static const Color sect_colors[] = {
+        { 230, 180, 40, 255 }, { 70, 110, 200, 255 }, { 60, 160, 140, 255 },
+        { 200, 60, 50, 255 }, { 150, 110, 60, 255 }, { 140, 90, 170, 255 },
+    };
+    Color c = { 128, 128, 128, 255 };
+    std::string name = path + std::to_string(num);
+    if (auto r = Save::getInstance()->getRole(num))
+    {
+        name = r->Name;
+        if (r->SectID >= 0 && r->SectID < 6) { c = sect_colors[r->SectID]; }
+    }
+
+    auto engine = Engine::getInstance();
+    constexpr int W = 100, H = 120;
+    // Engine 的裸纹理接口为 private，按 Engine.h 约定改用公开的按名接口（同场景类用法）
+    std::string tex_name = "placeholder_" + path + std::to_string(num);
+    engine->createRenderedTexture(tex_name, W, H);
+    Texture* tex = engine->getTexture(tex_name);
+    Texture* prev = engine->getRenderTarget();
+    engine->setRenderTarget(tex);
+    engine->fillColor(c, 0, 0, W, H);
+    engine->fillColor({ 255, 255, 255, 255 }, 0, 0, W, 4);        // 四边白框
+    engine->fillColor({ 255, 255, 255, 255 }, 0, H - 4, W, 4);
+    engine->fillColor({ 255, 255, 255, 255 }, 0, 0, 4, H);
+    engine->fillColor({ 255, 255, 255, 255 }, W - 4, 0, 4, H);
+    Font::getInstance()->draw(name.substr(0, 2), 28, 22, H / 2 - 16, { 255, 255, 255, 255 });
+    engine->setRenderTarget(prev);
+
+    auto w = new TextureWarpper();
+    w->setTex(tex);
+    w->w = W; w->h = H; w->dx = 0; w->dy = 0;
+    map_[path].group_.push_back(w);
+    LOG("placeholder texture: {}/{}\n", path, num);
+    return w;
 }
