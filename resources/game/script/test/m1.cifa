@@ -4,8 +4,8 @@ setsect(5, 3);               // 入古墓，辈分3
 print(getsect());            // expect 5
 addcontribution(100);
 print(getcontribution());    // expect 100
-addfavor(1, 50);             // 胡斐
-print(getfavor(1));          // expect 50
+addfavor(1, 50);             // 胡斐：M1 树上无人是好感对象（Favor 默认 -1），守卫应拦截
+print(getfavor(1));          // expect -1：验证 addFavor 守卫正确拒绝非好感对象
 marry(2);                    // 程灵素
 print(getmarried());         // expect 2
 divorce();
