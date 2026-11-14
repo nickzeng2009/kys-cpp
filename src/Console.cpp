@@ -74,7 +74,16 @@ Console::Console()
     else if (splits[0] == "tex" && splits.size() >= 3)
     {
         auto p = splits[1];
-        int n = std::stoi(splits[2]);
+        int n;
+        try
+        {
+            n = std::stoi(splits[2]);
+        }
+        catch (...)
+        {
+            LOG("tex: invalid number {}\n", splits[2]);
+            return;
+        }
         TextureManager::getInstance()->renderTexture(p, n, 200, 200);
         int cnt = TextureManager::getInstance()->getTextureGroupCount(p);
         LOG("tex {}/{} group count={}\n", p, n, cnt);

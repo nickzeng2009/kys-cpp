@@ -272,6 +272,11 @@ TextureWarpper* TextureManager::getTexture(const std::string& path, int num)
         return nullptr;
     }
     auto& t = v.group_[num];
+    if (t == nullptr)
+    {
+        //占位扩容产生的空洞，安全返回空
+        return nullptr;
+    }
     return t;
 }
 
@@ -385,13 +390,30 @@ TextureWarpper* TextureManager::getPlaceholder(const std::string& path, int num)
     engine->fillColor({ 255, 255, 255, 255 }, 0, H - 4, W, 4);
     engine->fillColor({ 255, 255, 255, 255 }, 0, 0, 4, H);
     engine->fillColor({ 255, 255, 255, 255 }, W - 4, 0, 4, H);
-    Font::getInstance()->draw(name.substr(0, 2), 28, 22, H / 2 - 16, { 255, 255, 255, 255 });
+    // 按首字节判定 UTF-8 码点长度取姓名首字，避免把 3 字节中文截成非法序列
+    size_t first_len = 1;
+    if (!name.empty())
+    {
+        uint8_t b = (uint8_t)name[0];
+        if (b >= 0xf0 && b <= 0xf7) { first_len = 4; }
+        else if (b >= 0xe0 && b <= 0xef) { first_len = 3; }
+        else if (b >= 0xc0 && b <= 0xdf) { first_len = 2; }
+        if (first_len > name.size()) { first_len = name.size(); }
+    }
+    // renderText 立即画到当前渲染目标（占位纹理）；draw 是延迟队列，帧末才画到主画面
+    Font::getInstance()->renderText(name.substr(0, first_len), 28, 22, H / 2 - 16, { 255, 255, 255, 255 }, 255);
     engine->setRenderTarget(prev);
 
     auto w = new TextureWarpper();
     w->setTex(tex);
     w->w = W; w->h = H; w->dx = 0; w->dy = 0;
-    map_[path].group_.push_back(w);
+    // 查找按 group_[num] 索引，必须存到 num 位置；组不够大时先扩容（空洞为 nullptr，getTexture 安全返回空）
+    if (num >= 0)
+    {
+        auto& v = map_[path];
+        if ((int)v.group_.size() <= num) { v.group_.resize(num + 1, nullptr); }
+        v.group_[num] = w;
+    }
     LOG("placeholder texture: {}/{}\n", path, num);
     return w;
 }

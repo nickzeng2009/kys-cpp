@@ -29,9 +29,10 @@ private:
 
     SimpleCC cct2s_;
 
+public:
+    //立即渲染到当前渲染目标（如离屏占位贴图），区别于 draw 的延迟队列
     int renderText(const std::string& text, int size, int x, int y, Color color, uint8_t alpha);
 
-public:
     static Font* getInstance()
     {
         static Font f;
