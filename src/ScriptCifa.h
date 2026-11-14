@@ -45,4 +45,11 @@ public:
     {
         return cifa::Object(runner_impl(f, c, args, std::make_index_sequence<arg_counter<F, C>::value>{}));
     }
+
+    template <typename F, typename C>
+        requires check_return_type<F, C, int>::value
+    static cifa::Object runner(F f, C* c, const cifa::ObjectVector& args)
+    {
+        return cifa::Object(runner_impl(f, c, args, std::make_index_sequence<arg_counter<F, C>::value>{}));
+    }
 };

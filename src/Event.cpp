@@ -1719,3 +1719,60 @@ void Event::instruct_50e(int code, int e1, int e2, int e3, int e4, int e5, int e
     default: break;
     }
 }
+
+// ===== ccjh 扩展 API =====
+static Role* playerRole() { return Save::getInstance()->getRole(0); }
+
+int Event::getSect() { auto r = playerRole(); return r ? r->SectID : -1; }
+
+void Event::setSect(int sect_id, int generation)
+{
+    auto r = playerRole();
+    if (!r) { return; }
+    r->SectID = sect_id;
+    r->SectGeneration = (sect_id == -2) ? 0 : generation;
+    r->SectContribution = 0;    // 拜师/叛门均重置贡献
+}
+
+int Event::getContribution() { auto r = playerRole(); return r ? r->SectContribution : 0; }
+
+void Event::addContribution(int v)
+{
+    auto r = playerRole();
+    if (r) { r->SectContribution = GameUtil::clamp(r->SectContribution + v, 0, 100000); }
+}
+
+int Event::getFavor(int role_id)
+{
+    auto r = Save::getInstance()->getRole(role_id);
+    return r ? r->Favor : -1;
+}
+
+void Event::addFavor(int role_id, int v)
+{
+    auto r = Save::getInstance()->getRole(role_id);
+    if (r && r->Favor >= 0)     // -1 表示非好感对象，不可培养
+    {
+        r->Favor = GameUtil::clamp(r->Favor + v, 0, 100);
+    }
+}
+
+int Event::getMarried() { auto r = playerRole(); return r ? r->MarriageID : -1; }
+
+void Event::marry(int role_id)
+{
+    auto p = playerRole();
+    auto n = Save::getInstance()->getRole(role_id);
+    if (!p || !n || p->MarriageID != -1) { return; }
+    p->MarriageID = role_id;
+    n->MarriageID = 0;          // 配偶指向玩家（玩家编号恒为 0）
+}
+
+void Event::divorce()
+{
+    auto p = playerRole();
+    if (!p || p->MarriageID < 0) { return; }
+    auto n = Save::getInstance()->getRole(p->MarriageID);
+    if (n) { n->MarriageID = -2; }
+    p->MarriageID = -2;         // 心碎态：学习黯然销魂掌的前提
+}

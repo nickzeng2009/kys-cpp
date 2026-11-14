@@ -135,6 +135,16 @@ public:
     void openAllSubMap();
     bool checkEventID(int event_index, int value);
     void addFame(int value);
+    // ccjh 扩展：门派/好感/婚姻 cifa API（玩家 = 角色 0）
+    int getSect();                       // 玩家门派编号
+    void setSect(int sect_id, int generation);   // 拜师；sect_id=-2 表示叛门（清贡献）
+    int getContribution();
+    void addContribution(int v);
+    int getFavor(int role_id);
+    void addFavor(int role_id, int v);
+    int getMarried();                    // -1 未婚 / >=0 配偶编号 / -2 离异
+    void marry(int role_id);
+    void divorce();
     void breakStoneGate();
     void fightForTop();
     void allLeave();

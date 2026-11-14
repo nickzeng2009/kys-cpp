@@ -171,6 +171,15 @@ int ScriptCifa::registerEventFunctions()
     REGISTER_CIFA(openAllSubMap);
     REGISTER_CIFA(checkEventID);
     REGISTER_CIFA(addFame);
+    REGISTER_CIFA(getSect);
+    REGISTER_CIFA(setSect);
+    REGISTER_CIFA(getContribution);
+    REGISTER_CIFA(addContribution);
+    REGISTER_CIFA(getFavor);
+    REGISTER_CIFA(addFavor);
+    REGISTER_CIFA(getMarried);
+    REGISTER_CIFA(marry);
+    REGISTER_CIFA(divorce);
     REGISTER_CIFA(breakStoneGate);
     REGISTER_CIFA(fightForTop);
     REGISTER_CIFA(allLeave);

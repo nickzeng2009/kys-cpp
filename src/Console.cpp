@@ -4,10 +4,12 @@
 #include "DrawableOnCall.h"
 #include "Event.h"
 #include "Font.h"
+#include "GameUtil.h"
 #include "InputBox.h"
 #include "MainScene.h"
 #include "PotConv.h"
 #include "Save.h"
+#include "ScriptCifa.h"
 #include "SuperMenuText.h"
 #include "TextureManager.h"
 #include "strfunc.h"
@@ -55,6 +57,19 @@ Console::Console()
         smt->run();
         int id = smt->getResult();
         LOG("result {}\n", id);
+    }
+    else if (splits[0] == "cifa" && splits.size() >= 2)
+    {
+        auto path = std::format("{}script/test/{}.cifa", GameUtil::PATH(), splits[1]);
+        if (filefunc::fileExist(path))
+        {
+            LOG("run cifa test: {}\n", path);
+            ScriptCifa::getInstance()->runScript(path);
+        }
+        else
+        {
+            LOG("cifa script not found: {}\n", path);
+        }
     }
     else if (RunNode::getPointerFromRoot<SubScene>() == nullptr
         && (code == "chuansong" || code == "teleport" || code == "mache" || code == ""))

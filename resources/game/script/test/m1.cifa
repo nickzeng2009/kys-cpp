@@ -1,0 +1,13 @@
+print("m1 selftest begin");
+print(getsect());            // expect -1
+setsect(5, 3);               // 入古墓，辈分3
+print(getsect());            // expect 5
+addcontribution(100);
+print(getcontribution());    // expect 100
+addfavor(1, 50);             // 胡斐
+print(getfavor(1));          // expect 50
+marry(2);                    // 程灵素
+print(getmarried());         // expect 2
+divorce();
+print(getmarried());         // expect -2
+print("m1 selftest end");
