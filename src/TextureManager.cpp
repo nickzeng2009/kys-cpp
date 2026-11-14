@@ -63,6 +63,7 @@ void TextureWarpper::load()
 
 void TextureWarpper::createWhiteTexture()
 {
+    if (group_info_ == nullptr) { return; }    // 占位 wrapper 无 zip 组信息
     if (tex_white == nullptr)
     {
         if (group_info_->zip.opened())
