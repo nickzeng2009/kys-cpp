@@ -125,6 +125,11 @@ struct glz::meta<Role>
         "携带物品数量2", [](auto&& s) -> auto& { return s.TakingItemCount[1]; },
         "携带物品数量3", [](auto&& s) -> auto& { return s.TakingItemCount[2]; },
         "携带物品数量4", [](auto&& s) -> auto& { return s.TakingItemCount[3]; }
+        , "门派", &T::SectID
+        , "辈分", &T::SectGeneration
+        , "门派贡献", &T::SectContribution
+        , "好感度", &T::Favor
+        , "婚姻", &T::MarriageID
     );
 };
 

@@ -158,6 +158,13 @@ public:
     int TakingItem[ROLE_TAKING_ITEM_COUNT], TakingItemCount[ROLE_TAKING_ITEM_COUNT];
     int InternalID[ROLE_INTERNAL_COUNT], InternalLevel[ROLE_INTERNAL_COUNT];
     std::string Name, Nick;
+
+    // ccjh 扩展：门派/好感/婚姻，见 docs/superpowers/specs/2026-11-15-kys-ccjh扩展-design.md
+    int SectID = -1;           // -1 无门派，-2 已叛出
+    int SectGeneration = 0;    // 辈分，掌门=0
+    int SectContribution = 0;  // 门派贡献点
+    int Favor = -1;            // -1 非好感对象，0-100 可培养
+    int MarriageID = -1;       // -1 未婚，>=0 配偶编号，-2 离异（心碎态）
 };
 
 //实际的角色数据，基类之外的通常是战斗属性
