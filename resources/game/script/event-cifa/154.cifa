@@ -13,6 +13,66 @@ if (getsect() == -1)
         exit();
     }
 }
+if (getsect() == 1)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        if (hasmagic(0, 20) && hasmagic(0, 58))
+        {
+            Talk("該學的都學了，好生用功．", 5, 0, 0);
+            exit();
+        }
+        if (!hasmagic(0, 20))
+        {
+            if (askselect("修習太極拳需貢獻60，是否修習？"))
+            {
+                if (getcontribution() >= 60)
+                {
+                    addcontribution(-60);
+                    oldlearnmagic(0, 20, 0);
+                    Talk("為師傳你太極拳，好生修習．", 5, 0, 0);
+                }
+                else { Talk("貢獻不足，先去做門派任務吧．", 5, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 58))
+        {
+            if (askselect("修習鎮派絕學太極劍法需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 58, 0);
+                    Talk("太極劍法重意不重招，忘其形、得其意，方是正途．", 5, 0, 0);
+                }
+                else { Talk("貢獻不足．", 5, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除鐵掌幫眾，賞貢獻20）"))
+    {
+        Talk("鐵掌幫在江湖上多行不義，你去教訓他們一番，替天行道．", 5, 0, 0);
+        if (trybattle(70, 0))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 5, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 5, 0, 0); }
+        exit();
+    }
+    if (askselect("叛出武當？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出武當？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("你既去意已決，老朽不再強留．日後好自為之，莫負俠義二字．", 5, 0, 0);
+        }
+        exit();
+    }
+}
+
 Talk("前輩就是張三丰太師父嗎，晚輩叩見．", 0, 1, 577);
 Talk("正是老朽．", 5, 0, 578);
 Talk("晚輩實在榮幸萬分，能見到張前輩．要知道我們那裡的人，對大師十分的推崇，可說是我中國武林史上，一位承先啟後，繼往開來的大宗師．", 0, 1, 579);

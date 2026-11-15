@@ -13,4 +13,64 @@ if (getsect() == -1)
         exit();
     }
 }
+if (getsect() == 2)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        if (hasmagic(0, 37) && hasmagic(0, 7))
+        {
+            Talk("該學的都學了，好生用功．", 19, 0, 0);
+            exit();
+        }
+        if (!hasmagic(0, 37))
+        {
+            if (askselect("修習華山劍法需貢獻60，是否修習？"))
+            {
+                if (getcontribution() >= 60)
+                {
+                    addcontribution(-60);
+                    oldlearnmagic(0, 37, 0);
+                    Talk("為師傳你華山劍法，好生修習．", 19, 0, 0);
+                }
+                else { Talk("貢獻不足，先去做門派任務吧．", 19, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 7))
+        {
+            if (askselect("修習鎮派絕學混元掌需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 7, 0);
+                    Talk("混元掌乃我華山不傳之秘，今日傳你，不可外洩，更不可恃之為惡．", 19, 0, 0);
+                }
+                else { Talk("貢獻不足．", 19, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除青城弟子，賞貢獻20）"))
+    {
+        Talk("青城派屢與我五嶽劍派作對，你去挫一挫他們的銳氣．", 19, 0, 0);
+        if (trybattle(49, 0))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 19, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 19, 0, 0); }
+        exit();
+    }
+    if (askselect("叛出華山？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出華山？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("哼，師徒恩義，就此一筆勾銷．日後江湖相見，休怪岳某劍下無情．", 19, 0, 0);
+        }
+        exit();
+    }
+}
+
 Talk("上次多虧了少俠的幫忙，才阻止了左冷禪的陰謀．這回，岳某忝為”五嶽派”的掌門，其肩上的責任是更重大了．不過岳某一定盡力以赴，率領五嶽派打倒日月魔教．", 19, 0, 766);

@@ -14,6 +14,66 @@ if (getsect() == -1)
         exit();
     }
 }
+if (getsect() == 5)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        if (hasmagic(0, 49) && hasmagic(0, 24))
+        {
+            Talk("該學的都學了，好生用功．", 59, 0, 0);
+            exit();
+        }
+        if (!hasmagic(0, 49))
+        {
+            if (askselect("修習玉女素心劍需貢獻60，是否修習？"))
+            {
+                if (getcontribution() >= 60)
+                {
+                    addcontribution(-60);
+                    oldlearnmagic(0, 49, 0);
+                    Talk("為師傳你玉女素心劍，好生修習．", 59, 0, 0);
+                }
+                else { Talk("貢獻不足，先去做門派任務吧．", 59, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 24))
+        {
+            if (askselect("修習鎮派絕學黯然銷魂掌需貢獻150（唯歷別離之苦者可悟），是否修習？"))
+            {
+                if (getcontribution() >= 150 && getmarried() == -2)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 24, 0);
+                    Talk("黯然銷魂者，唯別而已矣．你既歷此苦，此掌法便傳了你．", 59, 0, 0);
+                }
+                else { Talk("此掌法須心碎之人方可領悟，你與它的緣分未到．", 59, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除採花賊田伯光，賞貢獻20）"))
+    {
+        Talk("江湖上有個採花賊田伯光，作惡多端．你去除了他，也算了樁功德．", 59, 0, 0);
+        if (trybattle(53, 0))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 59, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 59, 0, 0); }
+        exit();
+    }
+    if (askselect("叛出古墓？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出古墓？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("你既無心留在古墓，便去吧．師徒之情，就此斷了．", 59, 0, 0);
+        }
+        exit();
+    }
+}
+
 ModifyEvent(7, 6, 0, 0, -1, -1, -1, -1, -1, -1, 0, -2, -2);
 AddMorality(5);
 if (InTeam(58))

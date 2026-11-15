@@ -14,6 +14,66 @@ if (getsect() == -1)
         exit();
     }
 }
+if (getsect() == 0)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        if (hasmagic(0, 3) && hasmagic(0, 14))
+        {
+            Talk("該學的都學了，好生用功．", 70, 0, 0);
+            exit();
+        }
+        if (!hasmagic(0, 3))
+        {
+            if (askselect("修習羅漢拳需貢獻60，是否修習？"))
+            {
+                if (getcontribution() >= 60)
+                {
+                    addcontribution(-60);
+                    oldlearnmagic(0, 3, 0);
+                    Talk("為師傳你羅漢拳，好生修習．", 70, 0, 0);
+                }
+                else { Talk("貢獻不足，先去做門派任務吧．", 70, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 14))
+        {
+            if (askselect("修習鎮派絕學千手如來掌需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 14, 0);
+                    Talk("千手如來掌乃本寺七十二絕技之一，今日傳你，切記以慈悲為懷，不可恃武凌人．", 70, 0, 0);
+                }
+                else { Talk("貢獻不足．", 70, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除金輪寺番僧，賞貢獻20）"))
+    {
+        Talk("金輪寺番僧在外為非作歹，壞我佛門清名．你去懲戒他們，揚我少林正聲．", 70, 0, 0);
+        if (trybattle(99, 0))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 70, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 70, 0, 0); }
+        exit();
+    }
+    if (askselect("叛出少林？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出少林？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("阿彌陀佛．你既無心向佛，老衲也留你不得．從此恩斷義絕，好自為之．", 70, 0, 0);
+        }
+        exit();
+    }
+}
+
 Talk("晚輩參見方丈．", 0, 1, 1880);
 if (!InTeam(51))
 {

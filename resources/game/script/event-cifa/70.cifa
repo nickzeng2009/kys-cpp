@@ -11,6 +11,66 @@ if (getsect() == -1)
         exit();
     }
 }
+if (getsect() == 3)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        if (hasmagic(0, 6) && hasmagic(0, 26))
+        {
+            Talk("該學的都學了，好生用功．", 9, 0, 0);
+            exit();
+        }
+        if (!hasmagic(0, 6))
+        {
+            if (askselect("修習七傷拳需貢獻60，是否修習？"))
+            {
+                if (getcontribution() >= 60)
+                {
+                    addcontribution(-60);
+                    oldlearnmagic(0, 6, 0);
+                    Talk("為師傳你七傷拳，好生修習．", 9, 0, 0);
+                }
+                else { Talk("貢獻不足，先去做門派任務吧．", 9, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 26))
+        {
+            if (askselect("修習鎮派絕學葵花神功需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 26, 0);
+                    Talk("葵花神功博大精深，你當以濟世之心習之，切勿入了歧途．", 9, 0, 0);
+                }
+                else { Talk("貢獻不足．", 9, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除崆峒弟子，賞貢獻20）"))
+    {
+        Talk("崆峒派與我明教素來不睦，常來尋釁．你去擋他們一陣，切記點到為止，勿傷人命．", 9, 0, 0);
+        if (trybattle(17, 0))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 9, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 9, 0, 0); }
+        exit();
+    }
+    if (askselect("叛出明教？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出明教？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("教中恩義，就此一筆勾銷．此去山高水遠，望你善自珍重．", 9, 0, 0);
+        }
+        exit();
+    }
+}
+
 Talk("嗨！你叫什麼名字，一個人躲在這深山中做什麼？", 0, 1, 229);
 Talk("我叫張無忌，你怎麼也進來了？", 9, 0, 230);
 Talk("我是無意間找到這地方的．喂，你是不是有自閉症啊？還是一個人躲在深山中練仙術呀．", 0, 1, 231);
