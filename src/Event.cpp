@@ -420,6 +420,11 @@ void Event::addItem(int item_id, int count)
 //获得物品，含提示（带可选的提示文字）
 void Event::addItemWithNotice(int item_id, int count, const std::string& notice)
 {
+    if (Save::getInstance()->getItem(item_id) == nullptr)
+    {
+        LOG("addItemWithNotice: unknown item {}\n", item_id);
+        return;    // 与 addItemWithoutHint 同款空守卫，未知物品不崩溃
+    }
     addItemWithoutHint(item_id, count);
     layoutEventUI();
     constexpr int font_size = 20;
