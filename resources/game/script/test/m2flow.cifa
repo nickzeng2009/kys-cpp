@@ -1,0 +1,14 @@
+print("m2 flow smoke");
+print(getsect());        // 玩家当前门派（新档 expect -1）
+setsect(5, 3);
+print(getsect());        // expect 5
+addcontribution(150);
+print(getcontribution());    // expect 150
+print(hasmagic(0, 24));  // expect 0
+oldlearnmagic(0, 24, 0);
+print(hasmagic(0, 24));  // expect 1
+addcontribution(-150);
+print(getcontribution());    // expect 0
+setsect(-2, 0);
+print(getsect());        // expect -2
+print("m2 flow smoke end");
