@@ -74,19 +74,15 @@ Console::Console()
     else if (splits[0] == "tex" && splits.size() >= 3)
     {
         auto p = splits[1];
-        int n;
-        try
-        {
-            n = std::stoi(splits[2]);
-        }
-        catch (...)
-        {
-            LOG("tex: invalid number {}\n", splits[2]);
-            return;
-        }
-        TextureManager::getInstance()->renderTexture(p, n, 200, 200);
-        int cnt = TextureManager::getInstance()->getTextureGroupCount(p);
-        LOG("tex {}/{} group count={}\n", p, n, cnt);
+        int n = 0;
+        try { n = std::stoi(splits[2]); }
+        catch (...) { LOG("tex: bad num {}\n", splits[2]); return; }
+        // 挂到全局绘制栈，每帧绘制（与 DayNightSystem 同法），否则事件阶段渲染会被同帧场景重绘覆盖
+        auto d = std::make_shared<DrawableOnCall>([p, n](DrawableOnCall*)
+            { TextureManager::getInstance()->renderTexture(p, n, 200, 200); });
+        RunNode::addIntoDrawTop(d);
+        TextureManager::getInstance()->renderTexture(p, n, 200, 200);    // 立即触发一次生成（留下日志与首帧）
+        LOG("tex {}/{} group count={}\n", p, n, TextureManager::getInstance()->getTextureGroupCount(p));
     }
     else if (RunNode::getPointerFromRoot<SubScene>() == nullptr
         && (code == "chuansong" || code == "teleport" || code == "mache" || code == ""))
