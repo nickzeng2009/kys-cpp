@@ -817,6 +817,13 @@ bool Event::checkEnoughMoney(int money_count)
 void Event::addItemWithoutHint(int item_id, int count)
 {
     if (item_id < 0 || count == 0) { return; }
+    //未知物品不入包：旧档物品表无新增信物（如200），入包后界面取Item*会空指针
+    auto item = Save::getInstance()->getItem(item_id);
+    if (item == nullptr)
+    {
+        LOG("addItemWithoutHint: unknown item id {}, ignored\n", item_id);
+        return;
+    }
     int pos = -1;
     auto save = Save::getInstance();
     for (int i = 0; i < ITEM_IN_BAG_COUNT; i++)
