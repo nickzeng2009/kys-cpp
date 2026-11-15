@@ -18,7 +18,7 @@ if (getsect() == 2)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 37) && hasmagic(0, 7))
+        if (hasmagic(0, 37) && hasmagic(0, 7) && hasmagic(0, 131) && hasmagic(0, 133) && hasmagic(0, 134) && hasmagic(0, 137))
         {
             Talk("該學的都學了，好生用功．", 19, 0, 0);
             exit();
@@ -45,6 +45,58 @@ if (getsect() == 2)
                     addcontribution(-150);
                     oldlearnmagic(0, 7, 0);
                     Talk("混元掌乃我華山不傳之秘，今日傳你，不可外洩，更不可恃之為惡．", 19, 0, 0);
+                }
+                else { Talk("貢獻不足．", 19, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 131))
+        {
+            if (askselect("修習華山身法需貢獻40，是否修習？"))
+            {
+                if (getcontribution() >= 40)
+                {
+                    addcontribution(-40);
+                    oldlearnmagic(0, 131, 0);
+                    Talk("為師傳你華山身法，好生修習．", 19, 0, 0);
+                }
+                else { Talk("貢獻不足．", 19, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 133))
+        {
+            if (askselect("修習狂風快劍需貢獻80，是否修習？"))
+            {
+                if (getcontribution() >= 80)
+                {
+                    addcontribution(-80);
+                    oldlearnmagic(0, 133, 0);
+                    Talk("為師傳你狂風快劍，好生修習．", 19, 0, 0);
+                }
+                else { Talk("貢獻不足．", 19, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 134))
+        {
+            if (askselect("修習劈石破玉拳需貢獻120，是否修習？"))
+            {
+                if (getcontribution() >= 120)
+                {
+                    addcontribution(-120);
+                    oldlearnmagic(0, 134, 0);
+                    Talk("為師傳你劈石破玉拳，好生修習．", 19, 0, 0);
+                }
+                else { Talk("貢獻不足．", 19, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 137))
+        {
+            if (askselect("修習紫霞神功需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 137, 0);
+                    Talk("紫霞神功乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 19, 0, 0);
                 }
                 else { Talk("貢獻不足．", 19, 0, 0); }
             }

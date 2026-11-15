@@ -19,7 +19,7 @@ if (getsect() == 0)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 3) && hasmagic(0, 14))
+        if (hasmagic(0, 3) && hasmagic(0, 14) && hasmagic(0, 100) && hasmagic(0, 106) && hasmagic(0, 107) && hasmagic(0, 122))
         {
             Talk("該學的都學了，好生用功．", 70, 0, 0);
             exit();
@@ -46,6 +46,58 @@ if (getsect() == 0)
                     addcontribution(-150);
                     oldlearnmagic(0, 14, 0);
                     Talk("千手如來掌乃本寺七十二絕技之一，今日傳你，切記以慈悲為懷，不可恃武凌人．", 70, 0, 0);
+                }
+                else { Talk("貢獻不足．", 70, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 100))
+        {
+            if (askselect("修習般若掌需貢獻40，是否修習？"))
+            {
+                if (getcontribution() >= 40)
+                {
+                    addcontribution(-40);
+                    oldlearnmagic(0, 100, 0);
+                    Talk("為師傳你般若掌，好生修習．", 70, 0, 0);
+                }
+                else { Talk("貢獻不足．", 70, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 106))
+        {
+            if (askselect("修習大金剛拳需貢獻80，是否修習？"))
+            {
+                if (getcontribution() >= 80)
+                {
+                    addcontribution(-80);
+                    oldlearnmagic(0, 106, 0);
+                    Talk("為師傳你大金剛拳，好生修習．", 70, 0, 0);
+                }
+                else { Talk("貢獻不足．", 70, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 107))
+        {
+            if (askselect("修習龍爪功需貢獻120，是否修習？"))
+            {
+                if (getcontribution() >= 120)
+                {
+                    addcontribution(-120);
+                    oldlearnmagic(0, 107, 0);
+                    Talk("為師傳你龍爪功，好生修習．", 70, 0, 0);
+                }
+                else { Talk("貢獻不足．", 70, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 122))
+        {
+            if (askselect("修習易筋經神功需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 122, 0);
+                    Talk("易筋經神功乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 70, 0, 0);
                 }
                 else { Talk("貢獻不足．", 70, 0, 0); }
             }

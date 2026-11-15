@@ -18,7 +18,7 @@ if (getsect() == 4)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 73) && hasmagic(0, 87))
+        if (hasmagic(0, 73) && hasmagic(0, 87) && hasmagic(0, 158) && hasmagic(0, 161) && hasmagic(0, 160) && hasmagic(0, 159))
         {
             Talk("該學的都學了，好生用功．", 69, 0, 0);
             exit();
@@ -45,6 +45,58 @@ if (getsect() == 4)
                     addcontribution(-150);
                     oldlearnmagic(0, 87, 0);
                     Talk("打狗棍法是咱們丐幫幫主的看家本領，你可得用心學．", 69, 0, 0);
+                }
+                else { Talk("貢獻不足．", 69, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 158))
+        {
+            if (askselect("修習遊龍杖法需貢獻40，是否修習？"))
+            {
+                if (getcontribution() >= 40)
+                {
+                    addcontribution(-40);
+                    oldlearnmagic(0, 158, 0);
+                    Talk("為師傳你遊龍杖法，好生修習．", 69, 0, 0);
+                }
+                else { Talk("貢獻不足．", 69, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 161))
+        {
+            if (askselect("修習逍遙遊需貢獻80，是否修習？"))
+            {
+                if (getcontribution() >= 80)
+                {
+                    addcontribution(-80);
+                    oldlearnmagic(0, 161, 0);
+                    Talk("為師傳你逍遙遊，好生修習．", 69, 0, 0);
+                }
+                else { Talk("貢獻不足．", 69, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 160))
+        {
+            if (askselect("修習混天氣功需貢獻120，是否修習？"))
+            {
+                if (getcontribution() >= 120)
+                {
+                    addcontribution(-120);
+                    oldlearnmagic(0, 160, 0);
+                    Talk("為師傳你混天氣功，好生修習．", 69, 0, 0);
+                }
+                else { Talk("貢獻不足．", 69, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 159))
+        {
+            if (askselect("修習打狗棒需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 159, 0);
+                    Talk("打狗棒乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 69, 0, 0);
                 }
                 else { Talk("貢獻不足．", 69, 0, 0); }
             }

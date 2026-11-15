@@ -19,7 +19,7 @@ if (getsect() == 5)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 49) && hasmagic(0, 24))
+        if (hasmagic(0, 49) && hasmagic(0, 24) && hasmagic(0, 173) && hasmagic(0, 163) && hasmagic(0, 172) && hasmagic(0, 175))
         {
             Talk("該學的都學了，好生用功．", 59, 0, 0);
             exit();
@@ -48,6 +48,58 @@ if (getsect() == 5)
                     Talk("黯然銷魂者，唯別而已矣．你既歷此苦，此掌法便傳了你．", 59, 0, 0);
                 }
                 else { Talk("此掌法須心碎之人方可領悟，你與它的緣分未到．", 59, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 173))
+        {
+            if (askselect("修習玉女身法需貢獻40，是否修習？"))
+            {
+                if (getcontribution() >= 40)
+                {
+                    addcontribution(-40);
+                    oldlearnmagic(0, 173, 0);
+                    Talk("為師傳你玉女身法，好生修習．", 59, 0, 0);
+                }
+                else { Talk("貢獻不足．", 59, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 163))
+        {
+            if (askselect("修習美女拳需貢獻80，是否修習？"))
+            {
+                if (getcontribution() >= 80)
+                {
+                    addcontribution(-80);
+                    oldlearnmagic(0, 163, 0);
+                    Talk("為師傳你美女拳，好生修習．", 59, 0, 0);
+                }
+                else { Talk("貢獻不足．", 59, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 172))
+        {
+            if (askselect("修習玉女劍需貢獻120，是否修習？"))
+            {
+                if (getcontribution() >= 120)
+                {
+                    addcontribution(-120);
+                    oldlearnmagic(0, 172, 0);
+                    Talk("為師傳你玉女劍，好生修習．", 59, 0, 0);
+                }
+                else { Talk("貢獻不足．", 59, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 175))
+        {
+            if (askselect("修習玉女心經需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 175, 0);
+                    Talk("玉女心經乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 59, 0, 0);
+                }
+                else { Talk("貢獻不足．", 59, 0, 0); }
             }
         }
         exit();

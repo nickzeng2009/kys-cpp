@@ -15,7 +15,7 @@ if (getsect() == 3)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 6) && hasmagic(0, 26))
+        if (hasmagic(0, 6) && hasmagic(0, 26) && hasmagic(0, 150) && hasmagic(0, 141) && hasmagic(0, 147) && hasmagic(0, 144))
         {
             Talk("該學的都學了，好生用功．", 9, 0, 0);
             exit();
@@ -42,6 +42,58 @@ if (getsect() == 3)
                     addcontribution(-150);
                     oldlearnmagic(0, 26, 0);
                     Talk("葵花神功博大精深，你當以濟世之心習之，切勿入了歧途．", 9, 0, 0);
+                }
+                else { Talk("貢獻不足．", 9, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 150))
+        {
+            if (askselect("修習搜骨鷹爪功需貢獻40，是否修習？"))
+            {
+                if (getcontribution() >= 40)
+                {
+                    addcontribution(-40);
+                    oldlearnmagic(0, 150, 0);
+                    Talk("為師傳你搜骨鷹爪功，好生修習．", 9, 0, 0);
+                }
+                else { Talk("貢獻不足．", 9, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 141))
+        {
+            if (askselect("修習烈焰寒冰掌需貢獻80，是否修習？"))
+            {
+                if (getcontribution() >= 80)
+                {
+                    addcontribution(-80);
+                    oldlearnmagic(0, 141, 0);
+                    Talk("為師傳你烈焰寒冰掌，好生修習．", 9, 0, 0);
+                }
+                else { Talk("貢獻不足．", 9, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 147))
+        {
+            if (askselect("修習聖火神功需貢獻120，是否修習？"))
+            {
+                if (getcontribution() >= 120)
+                {
+                    addcontribution(-120);
+                    oldlearnmagic(0, 147, 0);
+                    Talk("為師傳你聖火神功，好生修習．", 9, 0, 0);
+                }
+                else { Talk("貢獻不足．", 9, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 144))
+        {
+            if (askselect("修習乾坤大挪移需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 144, 0);
+                    Talk("乾坤大挪移乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 9, 0, 0);
                 }
                 else { Talk("貢獻不足．", 9, 0, 0); }
             }

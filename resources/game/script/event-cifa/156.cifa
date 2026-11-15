@@ -18,7 +18,7 @@ if (getsect() == 1)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 20) && hasmagic(0, 58))
+        if (hasmagic(0, 20) && hasmagic(0, 58) && hasmagic(0, 125) && hasmagic(0, 128) && hasmagic(0, 126) && hasmagic(0, 127))
         {
             Talk("該學的都學了，好生用功．", 5, 0, 0);
             exit();
@@ -45,6 +45,58 @@ if (getsect() == 1)
                     addcontribution(-150);
                     oldlearnmagic(0, 58, 0);
                     Talk("太極劍法重意不重招，忘其形、得其意，方是正途．", 5, 0, 0);
+                }
+                else { Talk("貢獻不足．", 5, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 125))
+        {
+            if (askselect("修習太極刀需貢獻40，是否修習？"))
+            {
+                if (getcontribution() >= 40)
+                {
+                    addcontribution(-40);
+                    oldlearnmagic(0, 125, 0);
+                    Talk("為師傳你太極刀，好生修習．", 5, 0, 0);
+                }
+                else { Talk("貢獻不足．", 5, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 128))
+        {
+            if (askselect("修習梯雲縱需貢獻80，是否修習？"))
+            {
+                if (getcontribution() >= 80)
+                {
+                    addcontribution(-80);
+                    oldlearnmagic(0, 128, 0);
+                    Talk("為師傳你梯雲縱，好生修習．", 5, 0, 0);
+                }
+                else { Talk("貢獻不足．", 5, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 126))
+        {
+            if (askselect("修習太極劍需貢獻120，是否修習？"))
+            {
+                if (getcontribution() >= 120)
+                {
+                    addcontribution(-120);
+                    oldlearnmagic(0, 126, 0);
+                    Talk("為師傳你太極劍，好生修習．", 5, 0, 0);
+                }
+                else { Talk("貢獻不足．", 5, 0, 0); }
+            }
+        }
+        if (!hasmagic(0, 127))
+        {
+            if (askselect("修習太極神功需貢獻150，是否修習？"))
+            {
+                if (getcontribution() >= 150)
+                {
+                    addcontribution(-150);
+                    oldlearnmagic(0, 127, 0);
+                    Talk("太極神功乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 5, 0, 0);
                 }
                 else { Talk("貢獻不足．", 5, 0, 0); }
             }
