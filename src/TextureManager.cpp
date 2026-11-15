@@ -365,6 +365,9 @@ void TextureManager::renderTexture(TextureWarpper* tex, int x, int y, const Rend
 
 TextureWarpper* TextureManager::getPlaceholder(const std::string& path, int num)
 {
+    // 哨兵调用（空路径/负编号）恢复原先静默跳过语义，不走占位生成
+    if (num < 0 || path.empty()) { return nullptr; }
+
     // 一期六派色：少林黄/武当蓝/华山青/明教红/丐帮褐/古墓紫，散人灰
     static const Color sect_colors[] = {
         { 230, 180, 40, 255 }, { 70, 110, 200, 255 }, { 60, 160, 140, 255 },
