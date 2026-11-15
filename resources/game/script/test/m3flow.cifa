@@ -1,0 +1,37 @@
+// m3flow：好感婚姻链冒烟（侧重再婚 + 还俗路径；基础链见 m3.cifa，婚仪事件见 event-cifa/1018.cifa）
+// 注意：本脚本直接改档（门派/婚姻/好感/物品），测试后请重开新档
+print("m3 flow smoke");
+// ===== 还俗路径（少林弟子 -> 散人，可再拜；对照叛师 setsect(-2,0)+声望-50，见 m2flow）=====
+setsect(0, 1);               // 拜入少林
+print(getsect());            // expect 0
+addcontribution(150);
+print(getcontribution());    // expect 150
+setsect(-1, 0);              // 还俗：回散人，无声望惩罚，贡献清零（非叛门 -2）
+print(getsect());            // expect -1
+print(getcontribution());    // expect 0
+setsect(0, 1);               // 还俗者可再拜各派（拜师块判 getsect()==-1）
+print(getsect());            // expect 0
+
+// ===== 婚姻链（模拟 1018.cifa 双模信物）=====
+additem(200, 1);             // 控制台取鴛鴦玉佩
+print(haveitembool(200));    // expect 1
+addfavor(1, 80);             // 同队战斗积累模拟（每场+1 上限100，此处一次拉满）
+print(getfavor(1));          // expect 80
+marry(1);                    // 未婚模式：向胡斐求婚（引擎守卫仅拒已婚）
+print(getmarried());         // expect 1
+
+// ===== 离婚分支（1018.cifa 已婚模式：好感清零 + 心碎态）=====
+addfavor(getmarried(), -100);    // 嵌套实参即 addfavor(1, -100)
+print(getfavor(1));          // expect 0（离婚好感清零）
+divorce();
+print(getmarried());         // expect -2（心碎态：黯然销魂掌 getmarried()==-2 资格成立）
+
+// ===== 再婚（离异者 -2 可再婚；再婚即心碎态解除——黯然销魂掌资格随之失效）=====
+marry(2);                    // 向程靈素再婚
+print(getmarried());         // expect 2（不再为 -2，掌法资格自然失效）
+
+// ===== 二次离婚（重新回到心碎态，可再悟掌）=====
+addfavor(getmarried(), -100);
+divorce();
+print(getmarried());         // expect -2
+print("m3 flow smoke end");
