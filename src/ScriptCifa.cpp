@@ -180,6 +180,14 @@ int ScriptCifa::registerEventFunctions()
     REGISTER_CIFA(getMarried);
     REGISTER_CIFA(marry);
     REGISTER_CIFA(divorce);
+    // M2：askSelect 首参为字符串，cifa runner 仅支持 int 参数，故手动注册
+    cifa_.register_function("askselect", [](cifa::ObjectVector& args) -> cifa::Object
+    {
+        std::string text = args.empty() ? "" : std::string(args[0]);
+        return cifa::Object(Event::getInstance()->askSelect(text));
+    });
+    REGISTER_CIFA(checkRoleIQ);
+    REGISTER_CIFA(hasMagic);
     REGISTER_CIFA(breakStoneGate);
     REGISTER_CIFA(fightForTop);
     REGISTER_CIFA(allLeave);

@@ -1776,3 +1776,28 @@ void Event::divorce()
     if (n) { n->MarriageID = -2; }
     p->MarriageID = -2;         // 心碎态：学习黯然销魂掌的前提
 }
+
+// ===== M2 门派系统 API =====
+bool Event::askSelect(const std::string& text)
+{
+    layoutEventUI();
+    menu2_->setText(text);
+    return menu2_->run() == 0;
+}
+
+bool Event::checkRoleIQ(int role_id, int min_value, int max_value)
+{
+    auto r = Save::getInstance()->getRole(role_id);
+    return r && r->IQ >= min_value && r->IQ <= max_value;
+}
+
+bool Event::hasMagic(int role_id, int magic_id)
+{
+    auto r = Save::getInstance()->getRole(role_id);
+    if (!r) { return false; }
+    for (int i = 0; i < ROLE_MAGIC_COUNT; i++)
+    {
+        if (r->MagicID[i] == magic_id && r->MagicLevel[i] > 0) { return true; }
+    }
+    return false;
+}

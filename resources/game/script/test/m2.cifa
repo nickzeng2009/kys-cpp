@@ -1,0 +1,6 @@
+print("m2 api selftest");
+print(checkroleiq(0, 0, 100));   // expect 1（小蝦米资质在区间内）
+print(checkroleiq(0, 95, 100));  // expect 0
+print(hasmagic(0, 1));           // expect 0（初建角色未会野球拳#1；若开局自带则按实际输出说明）
+if (askselect("能看到这行字并选【是】吗？")) { print("select-yes"); } else { print("select-no"); }
+print("m2 api selftest end");

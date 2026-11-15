@@ -145,6 +145,10 @@ public:
     int getMarried();                    // -1 未婚 / >=0 配偶编号 / -2 离异
     void marry(int role_id);
     void divorce();
+    // M2：门派系统脚本 API
+    bool askSelect(const std::string& text);              // 是/否选择菜单，返回 true=是
+    bool checkRoleIQ(int role_id, int min_value, int max_value);   // 资质区间检查（含边界）
+    bool hasMagic(int role_id, int magic_id);             // 角色已会该武功
     void breakStoneGate();
     void fightForTop();
     void allLeave();
