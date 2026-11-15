@@ -74,6 +74,15 @@ if (getsect() == 5)
     }
 }
 
+if (askselect("小龍女與楊過敘舊後將離開谷底，是否觀看？（觀看後古墓不再收徒）"))
+{
+    // fall through 到原版团圆过场
+}
+else
+{
+    exit();    // 保留事件，日后再来
+}
+
 ModifyEvent(7, 6, 0, 0, -1, -1, -1, -1, -1, -1, 0, -2, -2);
 AddMorality(5);
 if (InTeam(58))
