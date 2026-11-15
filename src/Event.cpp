@@ -1763,7 +1763,8 @@ void Event::marry(int role_id)
 {
     auto p = playerRole();
     auto n = Save::getInstance()->getRole(role_id);
-    if (!p || !n || role_id <= 0 || p->MarriageID != -1 || n->MarriageID != -1) { return; }    // role_id<=0：禁止自婚或无效目标；双方均须未婚
+    // 裁决1：仅拒当前已婚（>=0）；离异(-2)可再婚，再婚后黯然销魂掌资格（==-2）自然失效
+    if (!p || !n || role_id <= 0 || p->MarriageID >= 0 || n->MarriageID >= 0) { return; }
     p->MarriageID = role_id;
     n->MarriageID = 0;          // 配偶指向玩家（玩家编号恒为 0）
 }

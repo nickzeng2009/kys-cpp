@@ -3321,6 +3321,8 @@ void BattleScene::calExpGot()
     for (auto r : alive_teammate)
     {
         r->ExpGot += info_->Exp / alive_teammate.size();
+        // M3：同队战斗积累好感（仅好感对象，上限100）——规格第3节唯一许可的战斗改动
+        if (r->Favor >= 0) { r->Favor = (std::min)(100, r->Favor + 1); }
     }
 
     auto show_exp = std::make_shared<ShowExp>();

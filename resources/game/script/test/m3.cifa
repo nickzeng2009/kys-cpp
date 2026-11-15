@@ -1,0 +1,14 @@
+print("m3 selftest");
+setsect(5, 3);
+print(getsect());            // expect 5
+marry(2);                    // 程灵素（未婚）
+print(getmarried());         // expect 2
+divorce();
+print(getmarried());         // expect -2
+marry(1);                    // 裁决1：离异者再婚（胡斐）
+print(getmarried());         // expect 1
+divorce();
+print(getmarried());         // expect -2
+setsect(-1, 0);              // 还俗模拟：回散人
+print(getsect());            // expect -1
+print("m3 selftest end");
