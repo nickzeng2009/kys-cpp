@@ -9,7 +9,7 @@ if (getsect() == -1)
         if (!CheckRoleMorality(0, 30, 100)) { Talk("我古墓派雖居幽谷，卻也容不得奸惡之輩．你心地不善，請回吧．", 59, 0, 0); exit(); }
         Talk("你資質既佳，又難得尋到此地，我便收你為古墓派弟子．日後潛心修習，不可懈怠．", 59, 0, 0);
         setsect(5, 3);
-        addcontribution(20);
+        addcontribution(60);
         Talk("這是二十點門派貢獻，多做門派任務攢貢獻，便可換學我古墓派武功．", 59, 0, 0);
         exit();
     }

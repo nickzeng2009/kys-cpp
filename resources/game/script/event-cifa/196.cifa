@@ -8,7 +8,7 @@ if (getsect() == -1)
         if (!CheckRoleMorality(0, 40, 100)) { Talk("哼！我華山乃名門正派，豈能收心術不正之人．你請回吧．", 19, 0, 0); exit(); }
         Talk("好，你既有此誠心，便入我華山門下．日後要恪守門規，行俠仗義，不可墜了華山的名頭．", 19, 0, 0);
         setsect(2, 3);
-        addcontribution(20);
+        addcontribution(60);
         Talk("這是入門的二十點門派貢獻，多做門派任務攢貢獻，便可向我華山換取武功．", 19, 0, 0);
         exit();
     }
