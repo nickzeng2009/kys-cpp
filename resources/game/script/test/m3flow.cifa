@@ -19,6 +19,7 @@ addfavor(1, 80);             // 同队战斗积累模拟（每场+1 上限100，
 print(getfavor(1));          // expect 80
 marry(1);                    // 未婚模式：向胡斐求婚（引擎守卫仅拒已婚）
 print(getmarried());         // expect 1
+// 属性加成（双方 MaxHP+50、攻防+5）经引擎施加，见 Event.cpp；cifa 无属性读取 API，不在此断言数值
 
 // ===== 离婚分支（1018.cifa 已婚模式：好感清零 + 心碎态）=====
 addfavor(getmarried(), -100);    // 嵌套实参即 addfavor(1, -100)

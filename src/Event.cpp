@@ -1767,6 +1767,9 @@ void Event::marry(int role_id)
     if (!p || !n || role_id <= 0 || p->MarriageID >= 0 || n->MarriageID >= 0) { return; }
     p->MarriageID = role_id;
     n->MarriageID = 0;          // 配偶指向玩家（玩家编号恒为 0）
+    // 婚姻加成（规格第3节）：双方 MaxHP+50、攻防+5；divorce 时收回
+    p->MaxHP += 50; p->HP += 50; p->Attack += 5; p->Defence += 5;
+    n->MaxHP += 50; n->HP += 50; n->Attack += 5; n->Defence += 5;
 }
 
 void Event::divorce()
@@ -1774,6 +1777,9 @@ void Event::divorce()
     auto p = playerRole();
     if (!p || p->MarriageID < 0) { return; }
     auto n = Save::getInstance()->getRole(p->MarriageID);
+    // 收回婚姻加成（HP 不低于 1）
+    p->MaxHP = (std::max)(1, p->MaxHP - 50); p->HP = (std::min)(p->HP, p->MaxHP); p->Attack -= 5; p->Defence -= 5;
+    if (n) { n->MaxHP = (std::max)(1, n->MaxHP - 50); n->HP = (std::min)(n->HP, n->MaxHP); n->Attack -= 5; n->Defence -= 5; }
     if (n) { n->MarriageID = -2; }
     p->MarriageID = -2;         // 心碎态：学习黯然销魂掌的前提
 }
