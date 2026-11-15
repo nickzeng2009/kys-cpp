@@ -221,6 +221,11 @@ void UIStatus::draw()
         font->draw("體質", font_size, x + 600, y + 25, color_ability1);
         font->draw(std::format("{:5}", role_->IncLife), font_size, x + 644, y + 25, color_white);
     }
+    if (role_->Favor >= 0)     // -1 非好感对象不显示，仅队友（26名可入队者）有此行
+    {
+        font->draw("好感", font_size, x + 600, y + 50, color_ability1);
+        font->draw(std::format("{:5}", role_->Favor), font_size, x + 644, y + 50, color_white);
+    }
 
     x = x_ + 20;
     y = y_ + 270;
