@@ -157,6 +157,30 @@ void TitleScene::dealEvent(EngineEvent& e)
 
 void TitleScene::onEntrance()
 {
+    // 测试钩子：KYS_AUTOTEST_LOAD=<存档号> 或 <存档号>:<图>:<x>,<y>
+    // （M5 固定少林 28(44,32)；M6 泛化到八派地图，缺省保持少林）
+    if (const char* at = getenv("KYS_AUTOTEST_LOAD"))
+    {
+        int n = atoi(at), map = 28, x = 44, y = 32;
+        if (const char* p1 = strchr(at, ':'))
+        {
+            map = atoi(p1 + 1);
+            if (const char* p2 = strchr(p1 + 1, ':'))
+            {
+                x = atoi(p2 + 1);
+                if (const char* p3 = strchr(p2 + 1, ',')) { y = atoi(p3 + 1); }
+            }
+        }
+        LOG("[autotest] load {} and enter map {} ({},{})\n", n, map, x, y);
+        if (Save::getInstance()->load(n))
+        {
+            MainScene::getInstance()->forceEnterSubScene(map, x, y);
+            MainScene::getInstance()->run();
+            LOG("[autotest] done\n");
+            exit(0);
+        }
+        LOG("[autotest] load {} failed\n", n);
+    }
     Video v(Engine::getInstance()->getWindow());
     v.playVideo(GameUtil::PATH() + "movie/1.mp4");
     Audio::getInstance()->playMusic(16);

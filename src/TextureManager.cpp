@@ -369,16 +369,20 @@ TextureWarpper* TextureManager::getPlaceholder(const std::string& path, int num)
     if (num < 0 || path.empty()) { return nullptr; }
 
     // 一期六派色：少林黄/武当蓝/华山青/明教红/丐帮褐/古墓紫，散人灰
+    // M6 八派：峨嵋粉/全真青紫/神龙墨绿/雪山冷白/星宿橙/桃花桃红/白驼沙金/侠客亮金
     static const Color sect_colors[] = {
         { 230, 180, 40, 255 }, { 70, 110, 200, 255 }, { 60, 160, 140, 255 },
         { 200, 60, 50, 255 }, { 150, 110, 60, 255 }, { 140, 90, 170, 255 },
+        { 235, 130, 170, 255 }, { 110, 130, 190, 255 }, { 40, 100, 90, 255 },
+        { 225, 230, 240, 255 }, { 235, 140, 40, 255 }, { 240, 150, 160, 255 },
+        { 210, 180, 110, 255 }, { 250, 210, 80, 255 },
     };
     Color c = { 128, 128, 128, 255 };
     std::string name = path + std::to_string(num);
     if (auto r = Save::getInstance()->getRole(num))
     {
         name = r->Name;
-        if (r->SectID >= 0 && r->SectID < 6) { c = sect_colors[r->SectID]; }
+        if (r->SectID >= 0 && r->SectID < (int)std::size(sect_colors)) { c = sect_colors[r->SectID]; }
     }
 
     auto engine = Engine::getInstance();
