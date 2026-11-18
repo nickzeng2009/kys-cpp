@@ -675,7 +675,7 @@ void BattleScene::dealEvent(EngineEvent& e)
         {
             for (auto r : battle_roles_)
             {
-                r->Progress += r->Speed / 4;
+                r->Progress += r->effectiveSpeed() / 4;
             }
             return;
         }
@@ -925,6 +925,15 @@ void BattleScene::readBattleInfo()
         man_x_ = battle_roles_[0]->X();
         man_y_ = battle_roles_[0]->Y();
     }
+
+    // 测试钩子：设 KYS_AUTOTEST_AUTOBATTLE 时全员 AI 代打（无头验证用，不设零行为）
+    if (std::getenv("KYS_AUTOTEST_AUTOBATTLE"))
+    {
+        for (auto r : battle_roles_)
+        {
+            r->Auto = 1;
+        }
+    }
 }
 
 void BattleScene::setRoleInitState(Role* r)
@@ -1030,7 +1039,7 @@ void BattleScene::sortRoles()
     {
         std::sort(battle_roles_.begin(), battle_roles_.end(), [](Role* r1, Role* r2)
             {
-                return std::make_tuple(r1->Speed, r1->ID, r1->X(), r1->Y()) > std::make_tuple(r2->Speed, r2->ID, r2->X(), r2->Y());
+                return std::make_tuple(r1->effectiveSpeed(), r1->ID, r1->X(), r1->Y()) > std::make_tuple(r2->effectiveSpeed(), r2->ID, r2->X(), r2->Y());
             });
     }
     else
@@ -1059,7 +1068,7 @@ int BattleScene::calMoveStep(Role* r)
     {
         return 0;
     }
-    int speed = r->Speed;
+    int speed = r->effectiveSpeed();
     if (r->Equip0 >= 0)
     {
         auto i = Save::getInstance()->getItem(r->Equip0);
@@ -1400,6 +1409,48 @@ void BattleScene::action(Role* r)
     actionAnimation_ = nullptr;
     resetBattleAnimationState();
 
+    //异常状态行动前判定：冰冻无法行动（每回合20%解除），混乱33%自伤并跳过行动
+    if (r->StatusFrozen)
+    {
+        if (rand_.rand_int(100) < 20)
+        {
+            r->StatusFrozen = 0;
+            r->addShowString("解凍", { 255, 255, 255, 255 });
+        }
+        else
+        {
+            r->addShowString("被冰封無法行動", { 100, 200, 255, 255 });
+            r->Acted = 1;
+            showNumberAnimation(2, true, {});
+            return;
+        }
+    }
+    if (r->StatusConfuse > 0)
+    {
+        r->StatusConfuse--;
+        if (r->StatusConfuse == 0)
+        {
+            r->addShowString("混亂解除", { 255, 255, 255, 255 });
+        }
+        else if (rand_.rand_int(100) < 33)
+        {
+            int hurt = (r->Attack + rand_.rand_int(10)) / 2;
+            if (hurt < 10)
+            {
+                hurt = 1 + rand_.rand_int(10);
+            }
+            r->HP -= hurt;
+            if (r->HP < 1)
+            {
+                r->HP = 1;    //与毒伤一致，保底1点
+            }
+            r->addShowString(std::format("混亂自傷 -{}", hurt), { 160, 32, 240, 255 });
+            r->Acted = 1;
+            showNumberAnimation(2, true, {});
+            return;
+        }
+    }
+
     if (network_ && r->Team == 1)
     {
         // 网络连接，并且是对方行动
@@ -1606,6 +1657,11 @@ void BattleScene::actUseMagicSub(Role* r, Magic* magic)
                 if (r->Show.BattleHurt != 0)
                 {
                     block_roles.back().push_back(r);
+                }
+                //武功附加异常状态（对本次实际受击者判定）
+                if (magic->StatusType > 0 && rand_.rand_int(100) < magic->StatusRate)
+                {
+                    applyBattleStatus(r, magic->StatusType);
                 }
             }
             show_roles.back().push_back(r);
@@ -2863,6 +2919,10 @@ int BattleScene::calMagicHurt(Role* r1, Role* r2, Magic* magic, int dis)
             return 1 + rand_.rand_int(10);
         }
         int attack = r1->Attack + magic->Attack[level_index] / 3;
+        if (r1->StatusBurn)
+        {
+            attack /= 2;    //烧伤攻击减半
+        }
         int defence = r2->Defence;
 
         //装备的效果
@@ -3256,6 +3316,48 @@ void BattleScene::poisonEffect(Role* r)
         {
             r->HP = 1;
         }
+    }
+}
+
+//施加武功附加的异常状态（状态互斥，已有者不重复施加；中毒复用原版 Poison 值）
+void BattleScene::applyBattleStatus(Role* r, int type)
+{
+    switch (type)
+    {
+    case 1:    //麻痹
+        if (r->StatusPara == 0)
+        {
+            r->StatusPara = 1;
+            r->addShowString("麻痺", { 255, 255, 0, 255 });
+        }
+        break;
+    case 2:    //中毒：叠加原版中毒值，掉血/抗毒/解毒均走原版机制
+        r->Poison = GameUtil::clamp(r->Poison + 40, 0, Role::getMaxValue()->Poison);
+        r->addShowString("中毒", { 0, 255, 0, 255 });
+        break;
+    case 3:    //烧伤
+        if (r->StatusBurn == 0)
+        {
+            r->StatusBurn = 1;
+            r->addShowString("燒傷", { 255, 100, 0, 255 });
+        }
+        break;
+    case 4:    //混乱（2-4回合）
+        if (r->StatusConfuse == 0)
+        {
+            r->StatusConfuse = 2 + rand_.rand_int(3);
+            r->addShowString("混亂", { 160, 32, 240, 255 });
+        }
+        break;
+    case 5:    //冰冻
+        if (r->StatusFrozen == 0)
+        {
+            r->StatusFrozen = 1;
+            r->addShowString("冰凍", { 100, 200, 255, 255 });
+        }
+        break;
+    default:
+        break;
     }
 }
 

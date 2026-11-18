@@ -272,6 +272,9 @@ public:
 
     void clearShowStrings() { Show.ShowStrings.clear(); }
 
+    //麻痹状态下的有效速度（速度减半）
+    int effectiveSpeed() const { return Speed / (StatusPara ? 2 : 1); }
+
     int movedDistance() { return abs(X_ - prevX_) + abs(Y_ - prevY_); }
 
     int getActProperty(int type)
@@ -354,6 +357,12 @@ public:
 
     int Sheild = 0;    //被攻击或格挡会掉盾，盾为0时才会掉血
 
+    //以下为武功附加的异常状态（战斗临时，resetBattleInfo 自动清零；ccjh 扩展）
+    int StatusPara = 0;     //麻痹：速度减半
+    int StatusBurn = 0;     //烧伤：攻击减半
+    int StatusConfuse = 0;  //混乱：剩余回合数，行动时几率攻击自己
+    int StatusFrozen = 0;   //冰冻：无法行动，每回合几率解除
+
 public:
     static Role* getMaxValue()
     {
@@ -416,6 +425,8 @@ struct MagicSave
     int HurtType;          //0-普通，1-吸取MP
     int AttackAreaType;    //0-点，1-线，2-十字，3-面
     int NeedMP, WithPoison;
+    int StatusType = 0;    //攻击附加状态：0-无，1-麻痹，2-中毒，3-烧伤，4-混乱，5-冰冻（ccjh 扩展）
+    int StatusRate = 0;    //附加状态触发几率（百分比）
     int Attack[10], SelectDistance[10], AttackDistance[10], AddMP[10], HurtMP[10];
     std::string Name;
 };

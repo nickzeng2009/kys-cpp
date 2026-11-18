@@ -250,6 +250,7 @@ public:
 
     virtual void clearDead();              //清除被击退的角色
     virtual void poisonEffect(Role* r);    //中毒效果
+    virtual void applyBattleStatus(Role* r, int type);    //施加武功附加的异常状态（1麻痹/2中毒/3烧伤/4混乱/5冰冻）
 
     virtual int getTeamMateCount(int team);    //获取队员数目
     virtual int checkResult();                 //检查结果

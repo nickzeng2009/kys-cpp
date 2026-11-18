@@ -252,6 +252,8 @@ struct glz::meta<Magic>
         "攻击范围类型", &T::AttackAreaType,
         "消耗内力", &T::NeedMP,
         "敌人中毒", &T::WithPoison,
+        "附加状态", &T::StatusType,
+        "附加几率", &T::StatusRate,
         "威力1", [](auto&& s) -> auto& { return s.Attack[0]; },
         "威力2", [](auto&& s) -> auto& { return s.Attack[1]; },
         "威力3", [](auto&& s) -> auto& { return s.Attack[2]; },
