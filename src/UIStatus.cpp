@@ -195,6 +195,26 @@ void UIStatus::draw()
     font->draw(std::format("{:5}/", role_->PhysicalPower), font_size, x + 219, y + 100, color_white);
     font->draw(std::format("{:5}", 100), font_size, x + 285, y + 100, color_white);
 
+    // ccjh 門派貢獻（M7-A1）：門派名取 sect 靜態表；-2 叛門，-1 無門派不顯示
+    if (role_->SectID >= 0 && role_->SectID < (int)Save::getInstance()->getSectCount())
+    {
+        auto sect = Save::getInstance()->getSect(role_->SectID);
+        font->draw("門派", font_size, x, y + 125, color_ability1);
+        font->draw(sect && !sect->Name.empty() ? sect->Name : "——", font_size, x + 66, y + 125, color_white);
+        font->draw("貢獻", font_size, x + 175, y + 125, color_ability1);
+        font->draw(std::format("{:5}", role_->SectContribution), font_size, x + 241, y + 125, color_white);
+    }
+    else if (role_->SectID == -2)
+    {
+        font->draw("門派", font_size, x, y + 125, color_ability1);
+        font->draw("叛出師門", font_size, x + 66, y + 125, color_purple);
+    }
+    else if (role_->ID == 0)
+    {
+        font->draw("門派", font_size, x, y + 125, color_ability1);
+        font->draw("無門無派", font_size, x + 66, y + 125, color_white);
+    }
+
     x = x_ + 20;
     y = y_ + 200;
 

@@ -214,6 +214,76 @@ if (checkrolemorality(0, 60, 100) && haveitembool(200))
             exit();
         }
     }
+    if (inteam(1200) && getfavor(1200) >= 80)
+    {
+        if (askselect("是否向韋小寶求婚？（好感80，需持鴛鴦玉佩）"))
+        {
+            marry(1200);
+            additem(200, -1);
+            Talk("今日結為連理，此生不離．", 0, 1, 0);
+            exit();
+        }
+    }
+    if (inteam(1201) && getfavor(1201) >= 80)
+    {
+        if (askselect("是否向阿珂求婚？（好感80，需持鴛鴦玉佩）"))
+        {
+            marry(1201);
+            additem(200, -1);
+            Talk("今日結為連理，此生不離．", 0, 1, 0);
+            exit();
+        }
+    }
+    if (inteam(1202) && getfavor(1202) >= 80)
+    {
+        if (askselect("是否向雙兒求婚？（好感80，需持鴛鴦玉佩）"))
+        {
+            marry(1202);
+            additem(200, -1);
+            Talk("今日結為連理，此生不離．", 0, 1, 0);
+            exit();
+        }
+    }
+    if (inteam(1203) && getfavor(1203) >= 80)
+    {
+        if (askselect("是否向建寧公主求婚？（好感80，需持鴛鴦玉佩）"))
+        {
+            marry(1203);
+            additem(200, -1);
+            Talk("今日結為連理，此生不離．", 0, 1, 0);
+            exit();
+        }
+    }
+    if (inteam(1204) && getfavor(1204) >= 80)
+    {
+        if (askselect("是否向方怡求婚？（好感80，需持鴛鴦玉佩）"))
+        {
+            marry(1204);
+            additem(200, -1);
+            Talk("今日結為連理，此生不離．", 0, 1, 0);
+            exit();
+        }
+    }
+    if (inteam(1205) && getfavor(1205) >= 80)
+    {
+        if (askselect("是否向曾柔求婚？（好感80，需持鴛鴦玉佩）"))
+        {
+            marry(1205);
+            additem(200, -1);
+            Talk("今日結為連理，此生不離．", 0, 1, 0);
+            exit();
+        }
+    }
+    if (inteam(1206) && getfavor(1206) >= 80)
+    {
+        if (askselect("是否向沐劍屏求婚？（好感80，需持鴛鴦玉佩）"))
+        {
+            marry(1206);
+            additem(200, -1);
+            Talk("今日結為連理，此生不離．", 0, 1, 0);
+            exit();
+        }
+    }
 }
 Talk("姻緣未到，先行修養好感吧．（需隊中之人好感達80且品性端正）", 0, 1, 0);
 exit();
