@@ -35,3 +35,29 @@ vcpkg_installed
 tools/__pycache__
 *.apk
 kys-cpp-androidstudio/libkys_cpp.so
+
+# ===== 本地扩展：不上传的内容 =====
+.DS_Store
+# 游戏资源包（4in1 压缩包 / 解压副本 / 三个衍生版 / Windows 启动器）
+*.7z
+/kys-cpp-4in1/
+/resources/bin/
+/resources/game-*/
+/resources/licenses/
+/resources/*.exe
+/resources/*.bat
+/resources/*.ini
+# iOS 真机移植
+/ios/
+# 存档备份
+save_backup_*/
+# Claude 工作过程与脚本（仅本地保留）
+/.claude/
+/.superpowers/
+/CLAUDE.md
+/tasks/
+/docs/
+/tools/*.py
+/tools/*.json
+# doc/ 文档不上传（另补 readme）
+/doc/
