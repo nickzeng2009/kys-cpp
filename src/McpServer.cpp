@@ -128,6 +128,8 @@ Json tools()
         {
             schema["properties"]["key"]["type"] = "string";
             schema["properties"]["key"]["enum"] = Json::array_t{"up", "down", "left", "right", "confirm", "cancel", "page_up", "page_down"};
+            schema["properties"]["hold_ms"] = Json{{"type", "number"}, {"description",
+                "Optional: hold a direction key via virtual gamepad to walk on maps (e.g. 400). Ignored for non-direction keys."}};
             schema["required"] = Json::array_t{"key"};
         }
         tool["inputSchema"] = schema;
@@ -318,7 +320,8 @@ void McpServer::handle(const std::string& message, RunNode* current, bool intera
     {
         send(encode(error(id, -32602, "Unknown tool"))); return;
     }
-    if (args.get_object().size() != (name == "press_key" ? 1 : 0))
+    if (args.get_object().size() != (name == "press_key" ? 1 : 0)
+        && !(name == "press_key" && args.get_object().size() == 2 && args.contains("hold_ms")))
     {
         send(encode(error(id, -32602, "Unexpected tool arguments"))); return;
     }
@@ -393,13 +396,35 @@ void McpServer::handle(const std::string& message, RunNode* current, bool intera
         int code = 0;
         for (auto [label, value] : keys) { if (key == label) { code = int(value); } }
         if (!code) { send(encode(error(id, -32602, "Unknown key"))); return; }
-        if (!interactive || battle || pending_key_)
+        if (!interactive || battle || pending_key_ || held_button_)
         {
             send(encode(response(id, failure("Input unavailable during animation, battle or a pending press")))); return;
         }
-        pending_key_ = code;
-        pending_down_ = true;
-        result["accepted"] = true;
+        // hold_ms：方向键走虚拟手柄状态（驱动地图行走），其余键仍为离散按键
+        int held_btn = 0;
+        const Json* hold = field(args, "hold_ms");
+        if (hold && hold->is_number())
+        {
+            static const std::array dpad = {std::pair{K_LEFT, GAMEPAD_BUTTON_DPAD_LEFT},
+                                            std::pair{K_UP, GAMEPAD_BUTTON_DPAD_UP},
+                                            std::pair{K_RIGHT, GAMEPAD_BUTTON_DPAD_RIGHT},
+                                            std::pair{K_DOWN, GAMEPAD_BUTTON_DPAD_DOWN}};
+            for (auto [k, btn] : dpad) { if (k == code) { held_btn = btn; break; } }
+        }
+        if (held_btn)
+        {
+            held_button_ = held_btn;
+            held_until_ = SDL_GetTicks() + uint64_t(hold->get<int64_t>());
+            Engine::getInstance()->setGameControllerButton(held_btn, 1);
+            result["accepted"] = true;
+            result["hold"] = true;
+        }
+        else
+        {
+            pending_key_ = code;
+            pending_down_ = true;
+            result["accepted"] = true;
+        }
     }
     else if (name == "capture_screen")
     {
@@ -412,6 +437,12 @@ void McpServer::handle(const std::string& message, RunNode* current, bool intera
 
 bool McpServer::takeEvent(SDL_Event& event)
 {
+    // 虚拟手柄保持期到时自动松开（帧驱动，无需额外线程）
+    if (held_button_ && SDL_GetTicks() >= held_until_)
+    {
+        Engine::getInstance()->setGameControllerButton(held_button_, 0);
+        held_button_ = 0;
+    }
     if (!pending_key_) { return false; }
     event = {};
     event.type = pending_down_ ? EVENT_KEY_DOWN : EVENT_KEY_UP;

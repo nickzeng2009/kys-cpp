@@ -13,6 +13,8 @@
 #include "Timer.h"
 #include "UI.h"
 #include "Weather.h"
+#include "strfunc.h"
+#include <cstdlib>
 #include <format>
 #include <cmath>
 #include <algorithm>
@@ -209,6 +211,18 @@ void SubScene::draw()
                 auto event = submap_info_->Event(ix, iy);
                 if (event)
                 {
+                    //回家队友桩（2026-11-24）：有日常站姿走下方 smap 原版站桩（CurrentPic）；
+                    //无日常站姿（桩 Index>0）回退该角色战斗站姿 fight/fight{HeadID}，帧号=每向帧数(Index)×face，face 取主角朝向
+                    if (event->Event1 >= 5000 && event->Event1 < 6000 && event->Index > 0)
+                    {
+                        auto teammate = Save::getInstance()->getRole(event->Event1 - 5000);
+                        if (teammate)
+                        {
+                            int face = towards_ >= 1 && towards_ <= 4 ? towards_ : 1;
+                            TextureManager::getInstance()->renderTexture(std::format("fight/fight{:03}", teammate->HeadID),
+                                event->Index * face, p.x, p.y - h, { { 255, 255, 255, 255 }, 255, 1, 1, 0, 0, color_v, brighness_v });
+                        }
+                    }
                     num = submap_info_->Event(ix, iy)->CurrentPic / 2;
                     //map[calBlockTurn(i1, i2, 2)] = s;
                     if (num > 0)
@@ -451,6 +465,20 @@ void SubScene::onEntrance()
     calViewRegion();
     towards_ = MainScene::getInstance()->towards_;
 
+    // 回家队友系统（2026-11-24）：小蝦米居（图70；图0是胡斐居，勿混淆）队友下队在场（运行态，不落存档）
+    if (submap_info_->ID == 70)
+    {
+        placeTeammatesAtHome();
+        // 测试钩子：设 KYS_AUTOTEST_HOME_SAVE 时进家投放后立即存 11 号档并退出，无头回归"队友桩不落盘"
+        // （不设零行为；放在最外层——save 内部会撤除后重新投放，放在投放函数内会重入 sqlite 崩溃）
+        if (std::getenv("KYS_AUTOTEST_HOME_SAVE"))
+        {
+            Save::getInstance()->save(11);
+            LOG("[home] autotest saved 11 while at home\n");
+            std::exit(0);
+        }
+    }
+
     for (int i = 0; i < SUBMAP_EVENT_COUNT; i++)
     {
         auto e = submap_info_->Event(i);
@@ -485,7 +513,161 @@ void SubScene::onEntrance()
 
 void SubScene::onExit()
 {
+    if (submap_info_->ID == 70)
+    {
+        removeTeammatesAtHome();
+    }
     Audio::getInstance()->playMusic(exit_music_);
+}
+
+// ---------------------------------------------------------------------------
+// 回家队友系统（2026-11-24）：图0 进图投放 / 出图撤除。运行态改 submap_info_，
+// 不写 d1.grp 存档——每次回家重摆，出门即清。E1=5000+编号（对话）、E2=6000+编号（用物品）。
+// ---------------------------------------------------------------------------
+void SubScene::placeTeammatesAtHome()
+{
+    auto save = Save::getInstance();
+    // 从入口出发螺旋找空地（earth>0、无建筑、第3层无 NPC 指向），且与已放队友保持距离避免叠成一串
+    std::vector<std::pair<int, int>> placed;
+    auto occluded = [](int x, int y)
+    {
+        // 高 4 层的墙贴图向上延伸约 1-2 格，会盖住相邻格站的人（实测截图）：
+        // 北墙 y=18 → y=19 整排不可见（王語嫣/田伯光 y=19 消失）；西侧 x17-18 纵墙 → x≤22 且 y≥21；
+        // 南墙 y=25 → y≥24。shortcut: 按图70 这三面墙硬编码，换家/改地图需重测
+        return y <= 19 || (x <= 22 && y >= 21) || y >= 24;
+    };
+    auto find_spot = [&](int cx, int cy, int& ox, int& oy)
+    {
+        for (int r = 1; r < 16; r++)
+        {
+            for (int dx = -r; dx <= r; dx++)
+            {
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    if (abs(dx) != r && abs(dy) != r) { continue; }
+                    int x = cx + dx, y = cy + dy;
+                    if (x < 1 || y < 1 || x >= SUBMAP_COORD_COUNT - 1 || y >= SUBMAP_COORD_COUNT - 1) { continue; }
+                    if (submap_info_->Earth(x, y) <= 0) { continue; }
+                    if (auto b = submap_info_->Building(x, y); b > 0 && b < 9999) { continue; }
+                    if (submap_info_->LayerData(3, x, y) >= 0) { continue; }
+                    if (abs(x - man_x_) + abs(y - man_y_) < 2) { continue; }
+                    if (occluded(x, y)) { continue; }
+                    bool crowded = false;
+                    for (auto& [px, py] : placed)
+                    {
+                        if (abs(x - px) + abs(y - py) < 3) { crowded = true; break; }
+                    }
+                    if (crowded) { continue; }
+                    ox = x; oy = y;
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    // 锚点取主屋正厅东北侧（图70 入口在院子大门，从入口散开会把人摆到栅栏门口；
+    // 正厅仅 x23-28,y20-23 这块不被三面高墙遮挡，模拟 5 名队友在各主角位置下均可放下）
+    int cx = 24, cy = 22;
+    // 测试钩子：KYS_AUTOTEST_HOME_AT="x,y;x,y" 按序强制落位（跳过遮挡/间距检查），用于逐格探测可见性
+    std::vector<std::pair<int, int>> forced;
+    if (const char* fa = std::getenv("KYS_AUTOTEST_HOME_AT"))
+    {
+        for (auto& item : strfunc::splitString(fa, ";"))
+        {
+            auto c = item.find(',');
+            if (c != std::string::npos) { forced.emplace_back(atoi(item.substr(0, c).c_str()), atoi(item.substr(c + 1).c_str())); }
+        }
+    }
+    size_t forced_i = 0;
+    for (int t = 0; t < TEAMMATE_COUNT; t++)
+    {
+        int rid = save->getTeamMateID(t);
+        auto role = save->getRole(rid);
+        if (!role || rid <= 0) { continue; }    //Team[0]=主角占位，不摆自己
+        int x, y;
+        if (forced_i < forced.size()) { x = forced[forced_i].first; y = forced[forced_i].second; }
+        else if (!find_spot(cx, cy, x, y)) { break; }
+        forced_i++;
+        // 找空槽
+        int slot = -1;
+        for (int i = 5; i < SUBMAP_EVENT_COUNT; i++)    // 0-4 避开原版事件
+        {
+            auto e = submap_info_->Event(i);
+            if (e->Event1 == 0 && e->Event2 == 0 && e->CurrentPic == 0)
+            {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) { break; }
+        LOG("[home] teammate {} ({}) at slot {} ({},{})\n", rid, role->Name, slot, x, y);
+        auto e = submap_info_->Event(slot);
+        // 有日常站姿用 smap 原版站桩（CurPic）；无则 -1，绘制层回退该角色战斗站姿 fight/fight{HeadID}。
+        // 映射来源：桩 E1 事件 → 脚本 Talk 头像号 → 人物，逐帧视觉鉴定（2026-11-24）。
+        // 原版无"通用站桩"：5118=店小二、5396=弟子；程靈素/平一指/虛竹/藍鳳凰/歐陽克 仅有剧情坐姿帧，故缺省
+        static constexpr std::pair<int, int> HOME_STAND_PIC[] = {
+            {1, 5166}, {9, 5284}, {16, 5286}, {17, 5290}, {26, 6078}, {29, 5944}, {35, 6292},
+            {36, 5862}, {37, 6754}, {38, 5152}, {44, 6414}, {45, 6416}, {47, 6374}, {48, 6378},
+            {51, 6300}, {53, 6308}, {54, 6818}, {58, 6186}, {59, 6068}, {63, 6120}, {76, 6298} };
+        int pic = -1;
+        for (auto [r, p] : HOME_STAND_PIC) { if (r == rid) { pic = p; break; } }
+        e->setPic(pic);
+        // smap 剧情专用帧（田伯光 5944 / 狄雲 6754）在 index.txt 里没登记锚点偏移，渲染时 dx=dy=0 → 图画在格子地面点、
+        // 完全错位不可见（2026-11-26"田伯光看不见"根因）。按已登记站桩的规律补：dx≈图宽/2，dy≈图高+2（脚底落在地面点）
+        if (pic > 0)
+        {
+            auto tex = TextureManager::getInstance()->getTexture("smap", pic / 2);
+            if (tex)
+            {
+                tex->load();    // load() 才填 w/h；dx/dy 在组初始化时已定，load 不会重设
+                if (tex->dx == 0 && tex->dy == 0)
+                {
+                    tex->dx = tex->w / 2;
+                    tex->dy = tex->h + 2;
+                }
+            }
+        }
+        // 战斗站立帧数（仅 pic<0 时绘制层用）：fightframe.txt 为 (style,每向帧数) 对，style 不一定含 0，取首个可用 style 的帧数。
+        // 存进桩的闲置 Index 字段——勿写 Role::FightFrame（会污染 BattleScene::readFightFrame 的 style 判定）
+        e->Index = 0;
+        if (pic < 0)
+        {
+            auto group = TextureManager::getInstance()->getTextureGroup(std::format("fight/fight{:03}", role->HeadID));
+            std::vector<int> frames;
+            strfunc::findNumbers(group->getFileContent("fightframe.txt"), &frames);
+            for (int k = 0; k + 1 < frames.size(); k += 2)
+            {
+                if (frames[k + 1] > 0) { e->Index = frames[k + 1]; break; }
+            }
+        }
+        e->CannotWalk = 1;    // 桩格不可走：撞桩转向才能面向队友触发对话，否则会走上格
+        e->Event1 = 5000 + rid;
+        e->Event2 = 6000 + rid;
+        e->setPosition(x, y, submap_info_);
+        submap_info_->EventIndex(x, y) = slot;    // setPosition 是搬移语义（旧索引搬到新位置），空槽须手动登记索引，否则不绘制、不可交互
+        placed.emplace_back(x, y);
+    }
+}
+
+void SubScene::removeTeammatesAtHome(SubMapInfo* info)
+{
+    if (!info) { return; }
+    for (int i = 5; i < SUBMAP_EVENT_COUNT; i++)
+    {
+        auto e = info->Event(i);
+        if (e->Event1 >= 5000 && e->Event1 < 7000)
+        {
+            if (e->X() >= 0 && e->Y() >= 0) { info->LayerData(3, e->X(), e->Y()) = -1; }
+            e->Event1 = 0;
+            e->Event2 = 0;
+            e->CurrentPic = 0;
+            e->BeginPic = 0;
+            e->EndPic = 0;
+            e->CannotWalk = 0;
+            e->Index = 0;
+            e->setPic(0);
+        }
+    }
 }
 
 void SubScene::onPressedCancel()

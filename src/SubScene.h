@@ -43,6 +43,10 @@ public:
     virtual void backRun() override;
     virtual void onEntrance() override;
     virtual void onExit() override;
+    void placeTeammatesAtHome();    // 回家队友投放（图70）
+    void removeTeammatesAtHome() { removeTeammatesAtHome(getMapInfo()); }   // 出图撤除
+    // 纯数据版撤除：存档读/写时也调用，保证队友桩（E1∈[5000,7000)）永不落盘、读档不残留堵槽
+    static void removeTeammatesAtHome(SubMapInfo* info);
     virtual void onPressedCancel() override;
 
     void tryWalk(int x, int y);

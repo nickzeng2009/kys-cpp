@@ -227,6 +227,7 @@ public:
     virtual int calMagiclHurtAllEnemies(Role* r, Magic* m, bool simulation = false);    //计算全部人物的伤害
 
     virtual int calHiddenWeaponHurt(Role* r1, Role* r2, Item* item, int dis = -1);    //计算暗器伤害
+    int applySectTypeMultiplier(int hurt, Role* r1, Role* r2, Magic* magic);   //门派属性相克倍率（隐藏系统，仅回合制链）
 
     virtual void showMagicName(std::string name);    //显示武学名
 
@@ -251,6 +252,7 @@ public:
     virtual void clearDead();              //清除被击退的角色
     virtual void poisonEffect(Role* r);    //中毒效果
     virtual void applyBattleStatus(Role* r, int type);    //施加武功附加的异常状态（1麻痹/2中毒/3烧伤/4混乱/5冰冻）
+    virtual void cureBattleStatus(Role* r, int mask);     //解除武功指定的异常状态（位图：1麻痹/2烧伤/4混乱/8冰冻）
 
     virtual int getTeamMateCount(int team);    //获取队员数目
     virtual int checkResult();                 //检查结果

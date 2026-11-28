@@ -165,6 +165,9 @@ public:
     int SectContribution = 0;  // 门派贡献点
     int Favor = -1;            // -1 非好感对象，0-100 可培养
     int MarriageID = -1;       // -1 未婚，>=0 配偶编号，-2 离异（心碎态）
+
+    //已修成的属性型秘籍位图，bit=该书在全部属性型秘籍中按编号排序的序号；每名角色仅可修成一次
+    int PracticedBookMask = 0;
 };
 
 //实际的角色数据，基类之外的通常是战斗属性
@@ -297,6 +300,8 @@ public:
     int getLevelUpExp(int level);
     bool canFinishedItem();
     int getFinishedExpForItem(Item* i);
+    bool hasPracticedBook(Item* i);
+    void markPracticedBook(Item* i);
 
     void equip(Item* i);
 
@@ -427,6 +432,7 @@ struct MagicSave
     int NeedMP, WithPoison;
     int StatusType = 0;    //攻击附加状态：0-无，1-麻痹，2-中毒，3-烧伤，4-混乱，5-冰冻（ccjh 扩展）
     int StatusRate = 0;    //附加状态触发几率（百分比）
+    int CureStatus = 0;    //解除状态位图：1-麻痹，2-烧伤，4-混乱，8-冰冻；>0 为辅助武功（对己方使用、不造成伤害）（ccjh 扩展）
     int Attack[10], SelectDistance[10], AttackDistance[10], AddMP[10], HurtMP[10];
     std::string Name;
 };
@@ -554,7 +560,7 @@ struct Sect
     std::string Name;
     int SubMapID = -1;      // 据点子地图编号
     int GoodBad = 0;        // 0 正 1 邪
-    int Magics[6] = {};     // 门派可学武功编号，0 为空位
+    int Magics[12] = {};    // 门派可学武功编号（12 槽：入门/镇派+武库十档），-1 为空位
     int NeedIQ = 0;         // 资质下限
     int NeedMorality = 0;   // 品德下限
     int NeedSexual = -1;    // -1 不限 0 男 1 女

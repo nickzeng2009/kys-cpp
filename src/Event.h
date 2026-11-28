@@ -85,7 +85,7 @@ public:
         int BeginPic1, int EndPic, int BeginPic2, int PicDelay, int x, int y);
     bool isUsingItem(int item_id);
     bool askBattle();
-    bool tryBattle(int battle_id, int get_exp);
+    bool tryBattle(int battle_id, int get_exp, int level_delta = 0);
     void changeMainMapMusic(int music_id);
     bool askJoin();
     void join(int role_id);
@@ -149,6 +149,14 @@ public:
     bool askSelect(const std::string& text);              // 是/否选择菜单，返回 true=是
     bool checkRoleIQ(int role_id, int min_value, int max_value);   // 资质区间检查（含边界）
     bool hasMagic(int role_id, int magic_id);             // 角色已会该武功
+    // 回家队友系统（2026-11-24）：小蝦米居队友在场对话/用物品/玉佩求婚
+    void teammateChat(int role_id);
+    void teammateItem(int role_id);
+    // 门派学武功数据驱动（sect 表槽位）：武功/价格不再硬编码于掌门脚本
+    int getSectMagic(int slot);            // 玩家门派槽位武功（0-5），空槽/无门派 -1
+    std::string getSectMagicName(int slot);
+    int getSectMagicPrice(int slot);       // 槽位档位价：入门60/镇派150/武库40,80,120,150
+    int learnSectMagic(int slot);          // 1=习得 0=已会 -1=贡献不足 -2=无效槽
     void breakStoneGate();
     void fightForTop();
     void allLeave();

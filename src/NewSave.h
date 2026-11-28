@@ -130,6 +130,7 @@ struct glz::meta<Role>
         , "门派贡献", &T::SectContribution
         , "好感度", &T::Favor
         , "婚姻", &T::MarriageID
+        , "已修属性秘籍", &T::PracticedBookMask
     );
 };
 
@@ -254,6 +255,7 @@ struct glz::meta<Magic>
         "敌人中毒", &T::WithPoison,
         "附加状态", &T::StatusType,
         "附加几率", &T::StatusRate,
+        "解除状态", &T::CureStatus,
         "威力1", [](auto&& s) -> auto& { return s.Attack[0]; },
         "威力2", [](auto&& s) -> auto& { return s.Attack[1]; },
         "威力3", [](auto&& s) -> auto& { return s.Attack[2]; },
@@ -345,6 +347,12 @@ struct glz::meta<Sect>
         "镇派武功4", [](auto&& s) -> auto& { return s.Magics[3]; },
         "镇派武功5", [](auto&& s) -> auto& { return s.Magics[4]; },
         "镇派武功6", [](auto&& s) -> auto& { return s.Magics[5]; },
+        "镇派武功7", [](auto&& s) -> auto& { return s.Magics[6]; },
+        "镇派武功8", [](auto&& s) -> auto& { return s.Magics[7]; },
+        "镇派武功9", [](auto&& s) -> auto& { return s.Magics[8]; },
+        "镇派武功10", [](auto&& s) -> auto& { return s.Magics[9]; },
+        "镇派武功11", [](auto&& s) -> auto& { return s.Magics[10]; },
+        "镇派武功12", [](auto&& s) -> auto& { return s.Magics[11]; },
         "需资质", &T::NeedIQ,
         "需品德", &T::NeedMorality,
         "性别限制", &T::NeedSexual,

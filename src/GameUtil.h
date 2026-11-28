@@ -47,6 +47,7 @@ public:
     }
 
     static void selectAndroidGamePath();
+    static void selectIOSGamePath();
 
     static int sign(int v)
     {

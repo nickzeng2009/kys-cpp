@@ -950,6 +950,11 @@ void BattleScene::setRoleInitState(Role* r)
     r->Progress = 0;
     r->ActType = -1;
     r->ActFrame = 0;
+    //异常状态不跨战斗（麻痹/烧伤无自然到期，不清会残留）
+    r->StatusPara = 0;
+    r->StatusBurn = 0;
+    r->StatusConfuse = 0;
+    r->StatusFrozen = 0;
 
     GameUtil::clamp_int(r->HP, r->MaxHP / 10, r->MaxHP);
     GameUtil::clamp_int(r->MP, r->MaxMP / 10, r->MaxMP);
@@ -1596,7 +1601,7 @@ void BattleScene::actUseMagic(Role* r)
         {
             break;
         }    //可能是退出游戏，或者是没有选武功
-        r->ActTeam = 1;
+        r->ActTeam = magic->CureStatus > 0 ? 0 : 1;    //辅助武功作用于己方（与医疗/解毒同路）
         //level_index表示从0到9，而level从0到999
         int level_index = r->getMagicLevelIndex(magic->ID);
         calSelectLayerByMagic(r->X(), r->Y(), r->Team, magic, level_index);
@@ -1635,6 +1640,17 @@ void BattleScene::actUseMagicSub(Role* r, Magic* magic)
         r->PhysicalPower = GameUtil::clamp(r->PhysicalPower - 3, 0, Role::getMaxValue()->PhysicalPower);
         r->MP = GameUtil::clamp(r->MP - magic->calNeedMP(level_index), 0, r->MaxMP);
         calMagiclHurtAllEnemies(r, magic);
+        //辅助武功（解除状态>0）：解除效果层内己方的异常状态，浮字经 Show 走下方 multi_shows 动画链
+        if (magic->CureStatus > 0)
+        {
+            for (auto r2 : battle_roles_)
+            {
+                if (inEffect(r, r2))
+                {
+                    cureBattleStatus(r2, magic->CureStatus);
+                }
+            }
+        }
 
         // 做显示部分，由于多次攻击，并且数据动画分离，需要分开保存显示信息
         multi_shows.emplace_back();
@@ -1747,7 +1763,7 @@ void BattleScene::actUseMagicSub(Role* r, Magic* magic)
                     {
                         if (counter.role != nullptr && counter.magic != nullptr)
                         {
-                            counter_hurt += calMagicHurt(counter.role, r, counter.magic);
+                            counter_hurt += applySectTypeMultiplier(calMagicHurt(counter.role, r, counter.magic), counter.role, r, counter.magic);
                         }
                     }
                     if (counter_hurt > 0)
@@ -2010,7 +2026,7 @@ void BattleScene::actUseHiddenWeapon(Role* r)
                         {
                             if (counter.role != nullptr && counter.magic != nullptr)
                             {
-                                counter_hurt += calMagicHurt(counter.role, r, counter.magic);
+                                counter_hurt += applySectTypeMultiplier(calMagicHurt(counter.role, r, counter.magic), counter.role, r, counter.magic);
                             }
                         }
                         if (counter_hurt > 0)
@@ -2979,15 +2995,93 @@ int BattleScene::calMagicHurt(Role* r1, Role* r2, Magic* magic, int dis)
 }
 
 //计算全部人物的伤害
+// ---------------------------------------------------------------------------
+// 门派属性系统（pkmwx 相克移植，2026-11-22）：隐藏系统，不进任何 UI/日志文案。
+// 攻方属性 = 所用武功所属门派（sect 表 12 槽反查，不在槽=散人 Normal）；
+// 守方属性 = 守方人物门派（-1 散人 / -2 叛门 = Normal）。倍率 0/0.5/1/2，0 保底 1 点。
+// 表照搬 pkmwx packageB/utils/damage-calculator.js 的 TYPE_CHART（15 属性子集）。
+// 行=攻方 sect 编号序（0少林草 1武当超能 2华山电 3明教火 4丐帮格斗 5古墓地面
+// 6峨嵋水 7全真钢 8神龙龙 9雪山冰 10星宿飞行 11桃花妖精 12白驼毒 13侠客一般 14血刀恶），
+// 列=守方同序 + 末列 Normal（散人守方）。
+// ---------------------------------------------------------------------------
+namespace
+{
+constexpr int SECT_TYPE_N = 14;   // sect 0-13（侠客岛 2026-11-22 删除）
+constexpr int TYPE_NORMAL = SECT_TYPE_N;   // 散人/无门派属性位（表末行末列）
+constexpr double SECT_TYPE_CHART[SECT_TYPE_N + 1][SECT_TYPE_N + 1] = {
+    //         少林草    武当超    华山电    明教火    丐帮格    古墓地    峨嵋水    全真钢    神龙龙    雪山冰    星宿飞    桃花妖    白驼毒    血刀恶    散人N  
+    /*少林草*/ { 0.5  ,   1    ,   1    ,   0.5  ,   1    ,   2    ,   2    ,   0.5  ,   0.5  ,   1    ,   0.5  ,   1    ,   0.5  ,   1    ,   1    },
+    /*武当超*/ { 1    ,   0.5  ,   1    ,   1    ,   2    ,   1    ,   1    ,   0.5  ,   1    ,   1    ,   1    ,   1    ,   2    ,   0    ,   1    },
+    /*华山电*/ { 0.5  ,   1    ,   0.5  ,   1    ,   1    ,   0    ,   2    ,   1    ,   0.5  ,   1    ,   2    ,   1    ,   1    ,   1    ,   1    },
+    /*明教火*/ { 2    ,   1    ,   1    ,   0.5  ,   1    ,   1    ,   0.5  ,   2    ,   0.5  ,   2    ,   1    ,   1    ,   1    ,   1    ,   1    },
+    /*丐帮格*/ { 1    ,   0.5  ,   1    ,   1    ,   1    ,   1    ,   1    ,   2    ,   1    ,   2    ,   0.5  ,   0.5  ,   0.5  ,   2    ,   2    },
+    /*古墓地*/ { 0.5  ,   1    ,   2    ,   2    ,   1    ,   1    ,   1    ,   2    ,   1    ,   1    ,   0    ,   1    ,   2    ,   1    ,   1    },
+    /*峨嵋水*/ { 0.5  ,   1    ,   1    ,   2    ,   1    ,   2    ,   0.5  ,   1    ,   0.5  ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    },
+    /*全真钢*/ { 1    ,   1    ,   0.5  ,   0.5  ,   1    ,   1    ,   0.5  ,   0.5  ,   1    ,   2    ,   1    ,   2    ,   1    ,   1    ,   1    },
+    /*神龙龙*/ { 1    ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    ,   0.5  ,   2    ,   1    ,   1    ,   0    ,   1    ,   1    ,   1    },
+    /*雪山冰*/ { 2    ,   1    ,   1    ,   0.5  ,   1    ,   2    ,   0.5  ,   0.5  ,   2    ,   0.5  ,   2    ,   1    ,   1    ,   1    ,   1    },
+    /*星宿飞*/ { 2    ,   1    ,   0.5  ,   1    ,   2    ,   1    ,   1    ,   0.5  ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    },
+    /*桃花妖*/ { 1    ,   1    ,   1    ,   0.5  ,   2    ,   1    ,   1    ,   0.5  ,   2    ,   1    ,   1    ,   1    ,   0.5  ,   2    ,   1    },
+    /*白驼毒*/ { 2    ,   1    ,   1    ,   1    ,   1    ,   0.5  ,   1    ,   0    ,   1    ,   1    ,   1    ,   2    ,   0.5  ,   1    ,   1    },
+    /*血刀恶*/ { 1    ,   2    ,   1    ,   1    ,   0.5  ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    ,   0.5  ,   1    ,   0.5  ,   1    },
+    /*散人N*/  { 1    ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    ,   0.5  ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    ,   1    },
+};
+
+int sectTypeOfRole(Role* r)
+{
+    // SectID 0-13 直接作属性；-1 散人 / -2 叛门 / 越界 = Normal
+    return (r && r->SectID >= 0 && r->SectID < SECT_TYPE_N) ? r->SectID : TYPE_NORMAL;
+}
+
+int sectTypeOfMagic(Magic* m)
+{
+    // sect 表 12 槽反查：在任一派槽中即为该派属性，否则散人 Normal
+    if (!m)
+    {
+        return TYPE_NORMAL;
+    }
+    auto save = Save::getInstance();
+    for (int s = 0; s < save->getSectCount(); s++)
+    {
+        auto sect = save->getSect(s);
+        for (int slot = 0; slot < 12; slot++)
+        {
+            if (sect && sect->Magics[slot] == m->ID)
+            {
+                return s;
+            }
+        }
+    }
+    return TYPE_NORMAL;
+}
+}    // namespace
+
+int BattleScene::applySectTypeMultiplier(int hurt, Role* r1, Role* r2, Magic* magic)
+{
+    int atk_type = sectTypeOfMagic(magic);
+    // STAB 本系加成（pkmwx 同款 1.5）：攻方人物门派属性 == 武功属性时与相克倍率相乘
+    double mult = SECT_TYPE_CHART[atk_type][sectTypeOfRole(r2)];
+    if (atk_type != TYPE_NORMAL && atk_type == sectTypeOfRole(r1))
+    {
+        mult *= 1.5;
+    }
+    int result = hurt * mult;
+    return result < 1 ? 1 : result;    // 0 倍（免疫）保底 1 点
+}
+
 int BattleScene::calMagiclHurtAllEnemies(Role* r, Magic* m, bool simulation)
 {
+    if (m->CureStatus > 0)
+    {
+        return 0;    //辅助武功无伤害；AI 评分同为 0，不会对敌空放
+    }
     int total = 0;
     for (auto r2 : battle_roles_)
     {
         //非我方且被击中（即所在位置的效果层非负）
         if (r2->Team != r->Team && haveEffect(r2->X(), r2->Y()))
         {
-            int hurt = calMagicHurt(r, r2, m);
+            int hurt = applySectTypeMultiplier(calMagicHurt(r, r2, m), r, r2, m);
             if (!simulation)
             {
                 r2->Show.BattleHurt = hurt;
@@ -3358,6 +3452,31 @@ void BattleScene::applyBattleStatus(Role* r, int type)
         break;
     default:
         break;
+    }
+}
+
+//解除武功指定的异常状态（位图：1麻痹 2烧伤 4混乱 8冰冻；有该状态才清并显示；中毒走原版解毒不在此列）
+void BattleScene::cureBattleStatus(Role* r, int mask)
+{
+    if ((mask & 1) && r->StatusPara)
+    {
+        r->StatusPara = 0;
+        r->addShowString("麻痺解除", { 255, 255, 255, 255 });
+    }
+    if ((mask & 2) && r->StatusBurn)
+    {
+        r->StatusBurn = 0;
+        r->addShowString("燒傷解除", { 255, 255, 255, 255 });
+    }
+    if ((mask & 4) && r->StatusConfuse)
+    {
+        r->StatusConfuse = 0;
+        r->addShowString("混亂解除", { 255, 255, 255, 255 });
+    }
+    if ((mask & 8) && r->StatusFrozen)
+    {
+        r->StatusFrozen = 0;
+        r->addShowString("解凍", { 255, 255, 255, 255 });
     }
 }
 

@@ -233,6 +233,36 @@ int Role::learnMagic(int magic_id)
     }
 }
 
+//属性型秘籍：不关联武功且可修炼的秘籍，每名角色只能修成一次
+static bool isAttributeBook(const Item* i)
+{
+    return i && i->ItemType == 2 && i->MagicID <= 0 && i->NeedExp >= 0;
+}
+
+//属性型秘籍的位图下标：全部属性型秘籍按编号排序的序号；非属性型或超出位宽返回 -1
+//shortcut: 单 int 位图最多 31 本（现 22 本），超出需改为数组
+static int attributeBookIndex(Item* i)
+{
+    if (!isAttributeBook(i))
+    {
+        return -1;
+    }
+    int index = 0;
+    for (int id = 0; Save::getInstance()->getItem(id); id++)
+    {
+        auto item = Save::getInstance()->getItem(id);
+        if (isAttributeBook(item))
+        {
+            if (item->ID == i->ID)
+            {
+                return index < 31 ? index : -1;
+            }
+            index++;
+        }
+    }
+    return -1;
+}
+
 //某人是否可以使用某物品
 //原分类：0剧情，1装备，2秘笈，3药品，4暗器
 bool Role::canUseItem(Item* i)
@@ -270,6 +300,11 @@ bool Role::canUseItem(Item* i)
 
         if (i->ItemType == 2)
         {
+            //属性型秘籍修成过则不可再修
+            if (hasPracticedBook(i))
+            {
+                return false;
+            }
             //内力属性判断
             if ((MPType == 0 || MPType == 1) && (i->NeedMPType == 0 || i->NeedMPType == 1))
             {
@@ -332,6 +367,11 @@ void Role::useItem(Item* i)
     {
         return;
     }
+    //属性型秘籍修成即止，任何调用路径都不再叠加加成
+    if (hasPracticedBook(i))
+    {
+        return;
+    }
     PhysicalPower += i->AddPhysicalPower;
     HP += i->AddHP;
     MaxHP += i->AddMaxHP;
@@ -373,6 +413,19 @@ void Role::useItem(Item* i)
     {
         learnMagic(i->MagicID);
         ExpForItem -= need_item_exp;
+        if (isAttributeBook(i))
+        {
+            //修成后脱手，秘籍可传给下一人
+            markPracticedBook(i);
+            if (i->User == ID)
+            {
+                i->User = -1;
+            }
+            if (PracticeItem == i->ID)
+            {
+                PracticeItem = -1;
+            }
+        }
     }
 
     limit();
@@ -480,7 +533,28 @@ int Role::getFinishedExpForItem(Item* i)
             multiple *= magic_level_index;
         }
     }
+    //属性型秘籍修成过则不可再修
+    if (hasPracticedBook(i))
+    {
+        return INT_MAX;
+    }
     return i->NeedExp * multiple;
+}
+
+//是否已修成过该属性型秘籍
+bool Role::hasPracticedBook(Item* i)
+{
+    int index = attributeBookIndex(i);
+    return index >= 0 && ((PracticedBookMask >> index) & 1) != 0;
+}
+
+void Role::markPracticedBook(Item* i)
+{
+    int index = attributeBookIndex(i);
+    if (index >= 0)
+    {
+        PracticedBookMask |= 1 << index;
+    }
 }
 
 void Role::equip(Item* i)

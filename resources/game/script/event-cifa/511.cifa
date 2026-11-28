@@ -1,105 +1,34 @@
-ModifyEvent(-2, -2, -2, -2, -2, 1018, -1, -2, -2, -2, -2, -2, -2);
 if (getsect() == 3) { Talk("魔教妖人，休想拜入我門！", 70, 0, 0); exit(); }
-if (getsect() == -1)
-{
-    Talk("阿彌陀佛．小施主遠道而來，可是有心向佛？", 70, 0, 0);
-    if (askselect("是否拜入少林門下？"))
-    {
-        if (!CheckRoleSexual(0, 0, 0)) { Talk("阿彌陀佛．我少林乃清修之地，素不收女弟子，女施主請回吧．", 70, 0, 0); exit(); }
-        if (!checkroleiq(0, 30, 100)) { Talk("阿彌陀佛．少俠資質尚淺，恐難領會我少林武學之奧妙，請回吧．", 70, 0, 0); exit(); }
-        if (!CheckRoleMorality(0, 40, 100)) { Talk("阿彌陀佛．老衲觀你眼中戾氣未消，心術不正，少林武學萬萬不能傳你．", 70, 0, 0); exit(); }
-        Talk("善哉善哉．既然如此，你便是本寺俗家弟子了，今後當以慈悲為懷，多行善事，莫墮了少林的威名．", 70, 0, 0);
-        setsect(0, 3);
-        addcontribution(60);
-        Talk("現下你已有六十點門派貢獻，多做門派任務累積貢獻，便可換取本寺七十二絕技中的武功．", 70, 0, 0);
-        exit();
-    }
-}
 if (getsect() == 0)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 3) && hasmagic(0, 14) && hasmagic(0, 100) && hasmagic(0, 106) && hasmagic(0, 107) && hasmagic(0, 122))
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 70, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
         {
-            Talk("該學的都學了，好生用功．", 70, 0, 0);
-            exit();
-        }
-        if (!hasmagic(0, 3))
-        {
-            if (askselect("修習羅漢拳需貢獻60，是否修習？"))
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
             {
-                if (getcontribution() >= 60)
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
                 {
-                    addcontribution(-60);
-                    oldlearnmagic(0, 3, 0);
-                    Talk("為師傳你羅漢拳，好生修習．", 70, 0, 0);
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
                 }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 70, 0, 0); }
                 else { Talk("貢獻不足，先去做門派任務吧．", 70, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 14))
-        {
-            if (askselect("修習鎮派絕學千手如來掌需貢獻150，是否修習？"))
-            {
-                if (getcontribution() >= 150)
-                {
-                    addcontribution(-150);
-                    oldlearnmagic(0, 14, 0);
-                    Talk("千手如來掌乃本寺七十二絕技之一，今日傳你，切記以慈悲為懷，不可恃武凌人．", 70, 0, 0);
-                }
-                else { Talk("貢獻不足．", 70, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 100))
-        {
-            if (askselect("修習般若掌需貢獻40，是否修習？"))
-            {
-                if (getcontribution() >= 40)
-                {
-                    addcontribution(-40);
-                    oldlearnmagic(0, 100, 0);
-                    Talk("為師傳你般若掌，好生修習．", 70, 0, 0);
-                }
-                else { Talk("貢獻不足．", 70, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 106))
-        {
-            if (askselect("修習大金剛拳需貢獻80，是否修習？"))
-            {
-                if (getcontribution() >= 80)
-                {
-                    addcontribution(-80);
-                    oldlearnmagic(0, 106, 0);
-                    Talk("為師傳你大金剛拳，好生修習．", 70, 0, 0);
-                }
-                else { Talk("貢獻不足．", 70, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 107))
-        {
-            if (askselect("修習龍爪功需貢獻120，是否修習？"))
-            {
-                if (getcontribution() >= 120)
-                {
-                    addcontribution(-120);
-                    oldlearnmagic(0, 107, 0);
-                    Talk("為師傳你龍爪功，好生修習．", 70, 0, 0);
-                }
-                else { Talk("貢獻不足．", 70, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 122))
-        {
-            if (askselect("修習易筋經神功需貢獻150，是否修習？"))
-            {
-                if (getcontribution() >= 150)
-                {
-                    addcontribution(-150);
-                    oldlearnmagic(0, 122, 0);
-                    Talk("易筋經神功乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 70, 0, 0);
-                }
-                else { Talk("貢獻不足．", 70, 0, 0); }
             }
         }
         exit();
@@ -107,7 +36,7 @@ if (getsect() == 0)
     if (askselect("執行門派任務？（剿除金輪寺番僧，賞貢獻20）"))
     {
         Talk("金輪寺番僧在外為非作歹，壞我佛門清名．你去懲戒他們，揚我少林正聲．", 70, 0, 0);
-        if (trybattle(99, 0))
+        if (trybattlescale(99, 0, -1))
         {
             addcontribution(20);
             Talk("幹得好，這是你的貢獻．", 70, 0, 0);
@@ -115,10 +44,21 @@ if (getsect() == 0)
         else { Talk("勝敗乃兵家常事，去準備好再來．", 70, 0, 0); }
         exit();
     }
-    if (askselect("是否還俗離寺？（不屬叛師，重歸散人，武功保留，可再拜各派）"))
+    if (askselect("是否還俗離寺？（須闖十八羅漢陣，武功保留，可再拜各派）"))
     {
-        setsect(-1, 0);
-        Talk("塵緣未了，去吧．少林之門永遠為你敞開．", 70, 0, 0);
+        if (askselect("十八羅漢陣乃少林地獄關，闖不過便留下，當真要闖？"))
+        {
+            Talk("阿彌陀佛．師弟塵緣未了，佛門不強留——只是這十八羅漢陣，須得你自己走出來．", 70, 0, 0);
+            if (trybattle(140, 0))
+            {
+                setsect(-1, 0);
+                Talk("十八羅漢陣破，塵緣自了．去吧，少林之門永遠為你敞開．", 70, 0, 0);
+            }
+            else
+            {
+                Talk("阿彌陀佛，羅漢陣未破，這寺門，暫時還出不去．養好了傷，再來闖吧．", 70, 0, 0);
+            }
+        }
         exit();
     }
     if (askselect("叛出少林？（不可逆，聲望-50）"))

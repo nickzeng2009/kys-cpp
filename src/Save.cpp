@@ -3,6 +3,8 @@
 #include "GrpIdxFile.h"
 #include "NewSave.h"
 #include "PotConv.h"
+#include "RunNode.h"
+#include "SubScene.h"
 #include "ZipFile2.h"
 #include "filefunc.h"
 
@@ -71,6 +73,12 @@ void Save::updateAllPtrVector()
     toPtrVector(magics_mem_, magics_);
     toPtrVector(shops_mem_, shops_);
     toPtrVector(sects_mem_, sects_);
+    //按编号建稀疏索引（get* 用）；上面的稠密表仅供遍历
+    buildById(roles_, roles_by_id_);
+    buildById(items_, items_by_id_);
+    buildById(submap_infos_, submap_infos_by_id_);
+    buildById(magics_, magics_by_id_);
+    buildById(sects_, sects_by_id_);
 }
 
 bool Save::load(int num)
@@ -149,7 +157,9 @@ bool Save::load(int num)
         }
     }
     //saveRToDB(0);    //调试用
-    makeMapsAndRepairID();
+    // 小蝦米居（图70）队友桩为运行态，旧档可能残留（家中存档后未出图）——读档即清，否则残留桩占住空槽导致回家投放失败
+    if (submap_infos_mem_.size() > 70) { SubScene::removeTeammatesAtHome(&submap_infos_mem_[70]); }
+    makeMaps();
     //saveRToDB(num);    //临时转换
     db.close();
     filefunc::removeFile(getFilename(99, 'r'));    //删除临时文件
@@ -183,6 +193,9 @@ bool Save::save(int num)
 
     //保存SD数据
     auto submap_count = submap_infos_mem_.size();
+
+    // 小蝦米居队友桩为运行态：写盘前撤除（永不落盘），写完后若玩家仍在家中则由场景重新投放
+    if (submap_count > 70) { SubScene::removeTeammatesAtHome(&submap_infos_mem_[70]); }
 
     if (DB_SD)
     {
@@ -235,6 +248,11 @@ bool Save::save(int num)
         zip.addFile("1.db", filenamedb);
         filefunc::removeFile(filenamedb);    //删除临时文件
     }
+    //写盘后恢复：玩家在家中存档时，队友桩要回到当前场景
+    if (auto home = RunNode::getPointerFromRoot<SubScene>(); home && home->getMapInfo() && home->getMapInfo()->ID == 70)
+    {
+        home->placeTeammatesAtHome();
+    }
 
     return true;
 }
@@ -248,7 +266,6 @@ void Save::resetRData(const std::vector<RoleSave>& newData)
         auto& r = roles_mem_.back();
         static_cast<RoleSave&>(r) = newData[i];
         r.RealID = r.ID;
-        r.ID = i;
     }
     updateAllPtrVector();
 }
@@ -338,7 +355,7 @@ int Save::getMoneyCountInBag()
     return getItemCountInBag(Item::MoneyItemID);
 }
 
-void Save::makeMapsAndRepairID()
+void Save::makeMaps()
 {
     roles_by_name_.clear();
     magics_by_name_.clear();
@@ -346,29 +363,21 @@ void Save::makeMapsAndRepairID()
     submap_infos_by_name_.clear();
 
     //有重名的，斟酌使用
-    int count = 0;
     for (auto& i : roles_)
     {
         roles_by_name_[i->Name] = i;
-        i->ID = count++;
     }
-    count = 0;
     for (auto& i : magics_)
     {
         magics_by_name_[i->Name] = i;
-        i->ID = count++;
     }
-    count = 0;
     for (auto& i : items_)
     {
         items_by_name_[i->Name] = i;
-        i->ID = count++;
     }
-    count = 0;
     for (auto& i : submap_infos_)
     {
         submap_infos_by_name_[i->Name] = i;
-        i->ID = count++;
     }
 }
 
@@ -432,7 +441,7 @@ void Save::runSql(const std::string& cmd)
     auto refresh_ptrs = [this]()
     {
         updateAllPtrVector();
-        makeMapsAndRepairID();
+        makeMaps();
     };
 
     auto run_on_table = [&](auto save_table, auto load_table, bool refresh = false)

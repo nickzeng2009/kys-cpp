@@ -95,7 +95,10 @@ public:
         auto tex = getTexture(path, num);
         if (tex == nullptr)
         {
-            // 资源文件缺失时生成占位贴图（规格：门派色+姓名牌，真图放入后自动优先）
+            // 组存在且 num 在组内 → 是"组内空洞"（人物贴图未补），生成占位贴图（门派色+姓名牌，真图放入后自动优先）；
+            // num 越出组外 → 是正常越界帧（战斗特效 effect_frame_-dis 的负帧/尾段），保持原先静默跳过——
+            // 否则特效尾段会闪出印着 role 名的色块，且占位写进 group_ 后永久命中
+            if (num < 0 || num >= getTextureGroupCount(path)) { return; }
             tex = getPlaceholder(path, num);
         }
         renderTexture(tex, x, y, info, w, h);

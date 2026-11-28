@@ -277,6 +277,8 @@ int Engine::init(void* handle /*= nullptr*/, int handle_type /*= 0*/, int maximi
     std::print("maximum width and height are: {}, {}\n", max_x_, max_y_);
 
     createMainTexture(SDL_PixelFormat(0), TEXTUREACCESS_TARGET, ui_w_, ui_h_);
+    // 移动端窗口一创建即为全屏，不会再收到 resize 事件；主动适配一次宽高比，避免初始 1280x720 画布四周留边
+    resizeRenderTexturesToWindow();
     return 0;
 }
 

@@ -121,7 +121,6 @@ int ScriptCifa::registerEventFunctions()
     REGISTER_CIFA(modifyEvent);
     REGISTER_CIFA(isUsingItem);
     REGISTER_CIFA(askBattle);
-    REGISTER_CIFA(tryBattle);
     REGISTER_CIFA(forceExit);
     REGISTER_CIFA(changeMainMapMusic);
     REGISTER_CIFA(askJoin);
@@ -188,6 +187,10 @@ int ScriptCifa::registerEventFunctions()
     });
     REGISTER_CIFA(checkRoleIQ);
     REGISTER_CIFA(hasMagic);
+    REGISTER_CIFA(getSectMagic);
+    REGISTER_CIFA(getSectMagicName);
+    REGISTER_CIFA(getSectMagicPrice);
+    REGISTER_CIFA(learnSectMagic);
     REGISTER_CIFA(breakStoneGate);
     REGISTER_CIFA(fightForTop);
     REGISTER_CIFA(allLeave);
@@ -198,6 +201,23 @@ int ScriptCifa::registerEventFunctions()
     REGISTER_CIFA(shop);
     REGISTER_CIFA(playMusic);
     REGISTER_CIFA(playWave);
+    // tryBattle 不能走 REGISTER_CIFA：runner 对缺参填 -1（非 0），旧脚本 `trybattle(id, 0)` 的第三个参数会变成
+    // level_delta=-1 → 全库 20 处原版战斗静默变成"敌人低 1 级"（2026-11-26 软体娃娃比武被误缩放事故）。
+    // 手动注册：缺参一律补 0，保持原版语义
+    cifa_.register_function("trybattle", [](cifa::ObjectVector& args) -> cifa::Object
+    {
+        int battle_id = args.empty() ? 0 : int(args[0]);
+        int get_exp = args.size() > 1 ? int(args[1]) : 0;
+        return cifa::Object(Event::getInstance()->tryBattle(battle_id, get_exp, 0));
+    });
+    // 门派任务浮动等级：敌方等级=主角+level_delta（缺参补 0 保持原难度），战后自动还原
+    cifa_.register_function("trybattlescale", [](cifa::ObjectVector& args) -> cifa::Object
+    {
+        int battle_id = args.empty() ? 0 : int(args[0]);
+        int get_exp = args.size() > 1 ? int(args[1]) : 0;
+        int level_delta = args.size() > 2 ? int(args[2]) : 0;
+        return cifa::Object(Event::getInstance()->tryBattle(battle_id, get_exp, level_delta));
+    });
 
     REGISTER_CIFA(instruct_0);
     REGISTER_CIFA(instruct_1);

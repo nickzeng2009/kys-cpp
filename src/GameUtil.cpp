@@ -1,5 +1,9 @@
 ﻿#include "GameUtil.h"
 #include "strfunc.h"
+#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
+#include <SDL3/SDL_filesystem.h>
+#include <filesystem>
+#endif
 
 GameUtil::GameUtil()
 {
@@ -51,4 +55,31 @@ void GameUtil::selectAndroidGamePath()
 
     std::string path = root + directory + "/";
     PATH() = filefunc::fileExist(path + "config/kysmod.ini") ? path : default_path;
+}
+
+void GameUtil::selectIOSGamePath()
+{
+#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
+    // iOS 沙盒内 Bundle 只读，配置与存档需可写：首次运行将资源整体拷贝到 Documents 下的副本
+    std::string dest_root;
+    if (const char* pref = SDL_GetPrefPath("kys-cpp", "kys-cpp"))
+    {
+        dest_root = pref;
+        SDL_free((void*)pref);
+    }
+    std::string src = "game/";
+    if (const char* base = SDL_GetBasePath())
+    {
+        src = std::string(base) + "game/";
+        SDL_free((void*)base);
+    }
+    std::string dst = dest_root + "game/";
+    if (!filefunc::fileExist(dst + "config/kysmod.ini"))
+    {
+        std::error_code ec;
+        std::filesystem::copy(src, dst, std::filesystem::copy_options::recursive, ec);
+        // shortcut: 拷贝中断时残留不完整副本，下次启动因缺 config 会整目录重拷，可接受
+    }
+    PATH() = dst;
+#endif
 }

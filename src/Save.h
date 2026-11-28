@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "GameUtil.h"
 #include "SQLite3Wrapper.h"
 #include "Types.h"
 #include <map>
@@ -63,6 +64,13 @@ private:
     std::vector<Shop*> shops_;
     std::vector<Sect*> sects_;
 
+    //按「编号」的稀疏索引（空洞为 nullptr）：get*() 用它，不依赖物理行序——ccjh 扩展段有编号空洞与乱序
+    std::vector<Role*> roles_by_id_;
+    std::vector<Magic*> magics_by_id_;
+    std::vector<Item*> items_by_id_;
+    std::vector<SubMapInfo*> submap_infos_by_id_;
+    std::vector<Sect*> sects_by_id_;
+
     std::map<std::string, Role*> roles_by_name_;
     std::map<std::string, Item*> items_by_name_;
     std::map<std::string, Magic*> magics_by_name_;
@@ -87,45 +95,72 @@ private:
         }
     }
 
+    //按 ID 建稀疏索引：负 ID 跳过，重复 ID 保留首个并报错（存盘污染行会出现，清洗后不再有）
+    template <class T>
+    void buildById(const std::vector<T*>& dense, std::vector<T*>& by_id)
+    {
+        by_id.clear();
+        int max_id = -1;
+        for (auto p : dense)
+        {
+            max_id = (std::max)(max_id, p->ID);
+        }
+        by_id.resize(max_id + 1, nullptr);
+        for (auto p : dense)
+        {
+            if (p->ID < 0)
+            {
+                LOG("Save: 编号为负，跳过 {}\n", p->Name);
+                continue;
+            }
+            if (by_id[p->ID] != nullptr)
+            {
+                LOG("Save: 编号 {} 重复（{} / {}），保留首个\n", p->ID, by_id[p->ID]->Name, p->Name);
+                continue;
+            }
+            by_id[p->ID] = p;
+        }
+    }
+
 public:
     void updateAllPtrVector();
 
 public:
     Role* getRole(int i)
     {
-        if (i < 0 || i >= roles_.size())
+        if (i < 0 || i >= roles_by_id_.size())
         {
             return nullptr;
         }
-        return roles_[i];
+        return roles_by_id_[i];
     }
     Magic* getMagic(int i)
     {
-        if (i <= 0 || i >= magics_.size())
+        if (i <= 0 || i >= magics_by_id_.size())
         {
             return nullptr;
         }
-        return magics_[i];
+        return magics_by_id_[i];
     }    //0号武功无效
     Item* getItem(int i)
     {
-        if (i < 0 || i >= items_.size())
+        if (i < 0 || i >= items_by_id_.size())
         {
             return nullptr;
         }
-        return items_[i];
+        return items_by_id_[i];
     }
     SubMapInfo* getSubMapInfo(int i)
     {
-        if (i < 0 || i >= submap_infos_.size())
+        if (i < 0 || i >= submap_infos_by_id_.size())
         {
             return nullptr;
         }
-        return submap_infos_[i];
+        return submap_infos_by_id_[i];
     }
     Shop* getShop(int i)
     {
-        if (i < 0 || i >= shops_.size())
+        if (i < 0 || i >= shops_.size())    //商店表无编号列，按行序
         {
             return nullptr;
         }
@@ -133,8 +168,8 @@ public:
     }
     Sect* getSect(int i)
     {
-        if (i < 0 || i >= (int)sects_.size()) { return nullptr; }
-        return sects_[i];
+        if (i < 0 || i >= (int)sects_by_id_.size()) { return nullptr; }
+        return sects_by_id_[i];
     }
     size_t getSectCount() { return sects_.size(); }
 
@@ -149,7 +184,7 @@ public:
     int getItemCountInBag(int item_id);
     int getMoneyCountInBag();
 
-    void makeMapsAndRepairID();
+    void makeMaps();    //按名称建映射（ID 保持为「编号」列的值，不再覆写为行序）
 
     Role* getRoleByName(std::string name) { return roles_by_name_[name]; }
     Magic* getMagicByName(std::string name) { return magics_by_name_[name]; }

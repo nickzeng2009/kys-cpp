@@ -1,5 +1,6 @@
 ﻿#include "Event.h"
 #include "Audio.h"
+#include "BattleMap.h"
 #include "BattleScene.h"
 #include "BattleSceneHades.h"
 #include "BattleSceneSekiro.h"
@@ -121,6 +122,27 @@ bool Event::loadEventData()
 bool Event::callEvent(int event_id, RunNode* subscene, int supmap_id, int item_id, int event_index, int x, int y)
 {
     bool ret = true;
+    // 回家队友专用号段（2026-11-24）：5000+编号=对话，6000+编号=对其使用物品
+    if (event_id >= 5000 && event_id < 7000)
+    {
+        subscene_ = dynamic_cast<SubScene*>(subscene);
+        // 与下方原版路径同构：newTalk 只 setContent + run(false)（不入栈），对话框须由这里压入绘制栈
+        talk_box_->setExit(false);
+        talk_box_->setVisible(true);
+        RunNode::addIntoDrawTop(talk_box_);
+        if (event_id < 6000)
+        {
+            teammateChat(event_id - 5000);
+        }
+        else
+        {
+            item_id_ = item_id;    // 与脚本 isUsingItem 同源的当前物品
+            teammateItem(event_id - 6000);
+        }
+        RunNode::removeFromDraw(talk_box_);
+        clearTalkBox();
+        return true;
+    }
     if (use_script_ == 0
         && (event_id <= 0 || event_id >= kdef_.size()))
     {
@@ -383,7 +405,8 @@ void Event::newTalk(const std::string& talk_content, int head_id, int style, int
     {
         LOG("head {} style {}: {}\n", head_id, style, talk_content);
     }
-    talk->setHeadID(head_id);
+    //头号 0 的对话惯例=主角台词；映射到主角 HeadID，否则女主对话仍显示男头像图 0
+    talk->setHeadID(head_id == 0 ? Save::getInstance()->getRole(0)->HeadID : head_id);
     if (style == 2 || style == 3)
     {
         talk->setHeadID(-1);
@@ -498,13 +521,44 @@ bool Event::askBattle()
     return menu2_->run() == 0;
 }
 
-bool Event::tryBattle(int battle_id, int get_exp)
+bool Event::tryBattle(int battle_id, int get_exp, int level_delta)
 {
     int result = 0;
     if (GameUtil::getInstance()->getInt("game", "battle_debug_win", 0) != 0)
     {
         clearTalkBox();
         return true;
+    }
+    //浮动等级：战斗前按主角等级临时缩放敌方（复用阵含原版角色，战后必须还原，不落存档）
+    struct EnemyStatBackup
+    {
+        int Level, MaxHP, MaxMP, Attack, Defence;
+    };
+    std::map<Role*, EnemyStatBackup> enemy_backup;
+    if (level_delta != 0)
+    {
+        auto info = BattleMap::getInstance()->getBattleInfo(battle_id);
+        int target_level = std::clamp(Save::getInstance()->getRole(0)->Level + level_delta, 1, Role::getMaxValue()->Level);
+        if (info)
+        {
+            for (int i = 0; i < BATTLE_ENEMY_COUNT; i++)
+            {
+                auto r = info->Enemy[i] > 0 ? Save::getInstance()->getRole(info->Enemy[i]) : nullptr;
+                if (r == nullptr || r->Level <= 0 || enemy_backup.count(r) > 0)
+                {
+                    continue;
+                }
+                enemy_backup[r] = { r->Level, r->MaxHP, r->MaxMP, r->Attack, r->Defence };
+                double p = (double)target_level / r->Level;
+                r->Level = target_level;
+                for (auto v : { &r->MaxHP, &r->MaxMP, &r->Attack, &r->Defence, &r->HP, &r->MP })
+                {
+                    *v = int(*v * p + 0.5);
+                }
+                r->limit();
+                LOG("tryBattle scale enemy {} to level {}\n", r->Name, target_level);
+            }
+        }
     }
     int battle_mode = GameUtil::getInstance()->getInt("game", "battle_mode");
     bool expedition33 = GameUtil::getInstance()->getInt("game", "expedition33", 0) != 0;
@@ -531,6 +585,17 @@ bool Event::tryBattle(int battle_id, int get_exp)
         battle->setID(battle_id);
         //battle->setHaveFailExp(get_exp);
         result = battle->run();
+    }
+    //还原静态属性；血量保留战斗残余（与原版连续战斗语义一致），夹回原上限
+    for (auto& [r, b] : enemy_backup)
+    {
+        r->Level = b.Level;
+        r->MaxHP = b.MaxHP;
+        r->MaxMP = b.MaxMP;
+        r->Attack = b.Attack;
+        r->Defence = b.Defence;
+        r->limit();
+        LOG("tryBattle restore enemy {} to level {}\n", r->Name, r->Level);
     }
     clearTalkBox();
     return result == 0;
@@ -1810,6 +1875,90 @@ bool Event::checkRoleIQ(int role_id, int min_value, int max_value)
     return r && r->IQ >= min_value && r->IQ <= max_value;
 }
 
+// ---------------------------------------------------------------------------
+// 回家队友系统（2026-11-24）：小蝦米居（图0）队友下队在场。
+// SubScene::onEntrance 投放（运行态，不落存档），E1=5000+编号 / E2=6000+编号。
+// ---------------------------------------------------------------------------
+void Event::teammateChat(int role_id)
+{
+    auto save = Save::getInstance();
+    auto r = save->getRole(role_id);
+    if (!r) { return; }
+    LOG("[home] teammateChat {} ({})\n", role_id, r->Name);
+    clearTalkBox();
+    if (r->HP < r->MaxHP / 3)
+    {
+        newTalk(std::format("{}受了傷，臉色發白：「這點傷……不礙事．」", r->Name), r->HeadID, 0, -1);
+        return;
+    }
+    auto married = save->getRole(0)->MarriageID;
+    if (married == role_id)
+    {
+        newTalk("「回來啦．飯在竈上溫着，先喫飯．」", r->HeadID, 0, -1);
+        return;
+    }
+    auto favor = r->Favor;
+    if (favor >= 80)
+    {
+        newTalk("「你回來了．今日武莊的桂花開了，我折了一枝，插在你案頭．」", r->HeadID, 0, -1);
+    }
+    else if (favor >= 40)
+    {
+        newTalk("「回來了？路上辛苦．武林中最近不太平，早些歇息．」", r->HeadID, 0, -1);
+    }
+    else
+    {
+        newTalk(std::format("「……嗯．」（{}似乎還不太親近你）", r->Name), r->HeadID, 0, -1);
+    }
+}
+
+void Event::teammateItem(int role_id)
+{
+    auto save = Save::getInstance();
+    auto player = save->getRole(0);
+    auto r = save->getRole(role_id);
+    auto item = save->getItem(item_id_);
+    if (!r || !item) { return; }
+    clearTalkBox();
+    // 鴛鴦玉佩：在家对队友使用=求婚/离婚（2026-11-24 从掌门处迁移）
+    if (item_id_ == 200)
+    {
+        if (player->MarriageID >= 0)
+        {
+            if (player->MarriageID == role_id
+                && askSelect("你已有了心上人．是否協議離婚？（好感清零，且將心碎．）"))
+            {
+                addFavor(role_id, -100);
+                divorce();
+                newTalk("從此相忘於江湖．", 0, 0, -1);
+            }
+            return;
+        }
+        if (r->Favor < 80)
+        {
+            newTalk(std::format("{}收下玉佩，又輕輕放回你手中：「這……太貴重了．」（好感不足 80）", r->Name), r->HeadID, 0, -1);
+            return;
+        }
+        if (askSelect(std::format("是否向{}求婚？（好感{}，需持鴛鴦玉佩）", r->Name, r->Favor)))
+        {
+            marry(role_id);
+            addItemWithoutHint(200, -1);
+            newTalk("今日結為連理，此生不離．", 0, 0, -1);
+        }
+        return;
+    }
+    // 通用物品：药品直接喂 / 装备直接穿（与战斗逻辑同源）
+    if (r->canUseItem(item))
+    {
+        r->useItem(item);
+        showTextNotice(std::format("{}使用了{}", r->Name, item->Name));
+    }
+    else
+    {
+        newTalk(std::format("{}搖了搖頭：「這東西我用不上．」", r->Name), r->HeadID, 0, -1);
+    }
+}
+
 bool Event::hasMagic(int role_id, int magic_id)
 {
     auto r = Save::getInstance()->getRole(role_id);
@@ -1819,4 +1968,46 @@ bool Event::hasMagic(int role_id, int magic_id)
         if (r->MagicID[i] == magic_id && r->MagicLevel[i] > 0) { return true; }
     }
     return false;
+}
+
+// 门派学武功数据驱动：武功与价格读 sect 表（tools/add_sect_table.py 维护），
+// 掌门脚本经 getsectmagic/learnsectmagic 按槽位访问，调派换武功零脚本改动
+// 12 槽价目：入门60/镇派150，武库十档 40-150（slot2-6 原四档 + slot7-12 扩容档）
+static constexpr int SectMagicPrice[12] = { 60, 150, 40, 80, 120, 150,
+                                            40, 80, 120, 150, 150, 150 };
+
+int Event::getSectMagic(int slot)
+{
+    auto r = playerRole();
+    auto save = Save::getInstance();
+    if (!r || slot < 0 || slot >= 12 || r->SectID < 0 || r->SectID >= save->getSectCount())
+    {
+        return -1;
+    }
+    auto sect = save->getSect(r->SectID);
+    return sect && sect->Magics[slot] > 0 ? sect->Magics[slot] : -1;    // 0 与 -1 均为空槽
+}
+
+std::string Event::getSectMagicName(int slot)
+{
+    auto m = Save::getInstance()->getMagic(getSectMagic(slot));
+    return m ? m->Name : "";
+}
+
+int Event::getSectMagicPrice(int slot)
+{
+    return slot >= 0 && slot < 12 ? SectMagicPrice[slot] : 0;
+}
+
+int Event::learnSectMagic(int slot)
+{
+    int mid = getSectMagic(slot);
+    if (mid < 0) { return -2; }
+    if (hasMagic(0, mid)) { return 0; }
+    auto r = playerRole();
+    int price = getSectMagicPrice(slot);
+    if (r->SectContribution < price) { return -1; }
+    r->SectContribution -= price;
+    oldLearnMagic(0, mid, 0);
+    return 1;
 }

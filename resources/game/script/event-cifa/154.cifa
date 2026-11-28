@@ -1,104 +1,34 @@
-ModifyEvent(-2, -2, -2, -2, -2, 1018, -1, -2, -2, -2, -2, -2, -2);
 if (getsect() == 3) { Talk("魔教妖人，休想拜入我門！", 5, 0, 0); exit(); }
-if (getsect() == -1)
-{
-    Talk("小兄弟面生得很，不知來我武當山有何貴事？", 5, 0, 0);
-    if (askselect("是否拜入武當門下？"))
-    {
-        if (!checkroleiq(0, 40, 100)) { Talk("習武之道，首重根骨資質．小兄弟資質未到，老朽的功夫你學不來．", 5, 0, 0); exit(); }
-        if (!CheckRoleMorality(0, 50, 100)) { Talk("習武之人要常保一副俠義心腸．小兄弟心術未正，老朽不能傳你武當功夫．", 5, 0, 0); exit(); }
-        Talk("好，好．你這份心很不錯．從今日起，你便是武當門下弟子，當謹記以俠義為本，不可恃武凌人．", 5, 0, 0);
-        setsect(1, 3);
-        addcontribution(60);
-        Talk("老朽先記你六十點門派貢獻，日後多做門派任務，累積貢獻便可換學武當武功．", 5, 0, 0);
-        exit();
-    }
-}
 if (getsect() == 1)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 20) && hasmagic(0, 58) && hasmagic(0, 125) && hasmagic(0, 128) && hasmagic(0, 126) && hasmagic(0, 127))
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 5, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
         {
-            Talk("該學的都學了，好生用功．", 5, 0, 0);
-            exit();
-        }
-        if (!hasmagic(0, 20))
-        {
-            if (askselect("修習太極拳需貢獻60，是否修習？"))
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
             {
-                if (getcontribution() >= 60)
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
                 {
-                    addcontribution(-60);
-                    oldlearnmagic(0, 20, 0);
-                    Talk("為師傳你太極拳，好生修習．", 5, 0, 0);
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
                 }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 5, 0, 0); }
                 else { Talk("貢獻不足，先去做門派任務吧．", 5, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 58))
-        {
-            if (askselect("修習鎮派絕學太極劍法需貢獻150，是否修習？"))
-            {
-                if (getcontribution() >= 150)
-                {
-                    addcontribution(-150);
-                    oldlearnmagic(0, 58, 0);
-                    Talk("太極劍法重意不重招，忘其形、得其意，方是正途．", 5, 0, 0);
-                }
-                else { Talk("貢獻不足．", 5, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 125))
-        {
-            if (askselect("修習太極刀需貢獻40，是否修習？"))
-            {
-                if (getcontribution() >= 40)
-                {
-                    addcontribution(-40);
-                    oldlearnmagic(0, 125, 0);
-                    Talk("為師傳你太極刀，好生修習．", 5, 0, 0);
-                }
-                else { Talk("貢獻不足．", 5, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 128))
-        {
-            if (askselect("修習梯雲縱需貢獻80，是否修習？"))
-            {
-                if (getcontribution() >= 80)
-                {
-                    addcontribution(-80);
-                    oldlearnmagic(0, 128, 0);
-                    Talk("為師傳你梯雲縱，好生修習．", 5, 0, 0);
-                }
-                else { Talk("貢獻不足．", 5, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 126))
-        {
-            if (askselect("修習太極劍需貢獻120，是否修習？"))
-            {
-                if (getcontribution() >= 120)
-                {
-                    addcontribution(-120);
-                    oldlearnmagic(0, 126, 0);
-                    Talk("為師傳你太極劍，好生修習．", 5, 0, 0);
-                }
-                else { Talk("貢獻不足．", 5, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 127))
-        {
-            if (askselect("修習太極神功需貢獻150，是否修習？"))
-            {
-                if (getcontribution() >= 150)
-                {
-                    addcontribution(-150);
-                    oldlearnmagic(0, 127, 0);
-                    Talk("太極神功乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 5, 0, 0);
-                }
-                else { Talk("貢獻不足．", 5, 0, 0); }
             }
         }
         exit();
@@ -106,7 +36,7 @@ if (getsect() == 1)
     if (askselect("執行門派任務？（剿除鐵掌幫眾，賞貢獻20）"))
     {
         Talk("鐵掌幫在江湖上多行不義，你去教訓他們一番，替天行道．", 5, 0, 0);
-        if (trybattle(70, 0))
+        if (trybattlescale(70, 0, -1))
         {
             addcontribution(20);
             Talk("幹得好，這是你的貢獻．", 5, 0, 0);

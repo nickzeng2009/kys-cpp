@@ -26,6 +26,10 @@ int Application::run()
     Engine::extractAssetsIfNeeded();
     GameUtil::selectAndroidGamePath();
 #endif
+#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
+    // iOS 首次运行时将 Bundle 内资源拷贝到可写目录，需在读取配置前完成
+    GameUtil::selectIOSGamePath();
+#endif
     static constexpr int UI_WIDTH = 1280;
     static constexpr int UI_HEIGHT = 720;
 
@@ -88,7 +92,7 @@ void Application::config()
     Scene::setKeyWalkDealy(game->getInt("game", "walk_speed", 20));
     RunNode::setUseVirtualStick(game->getInt("game", "use_virtual_stick", 0));
     Scene::setTileScale(game->getInt("game", "tile_scale", 1));
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)
     RunNode::setUseVirtualStick(game->getInt("game", "use_virtual_stick", 1));
 #endif
     RunNode ::setRenderMessage(game->getInt("game", "render_message", 0));

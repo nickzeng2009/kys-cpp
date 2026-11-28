@@ -15,87 +15,32 @@ if (getsect() == 3)
 {
     if (askselect("向師父請教武學？（否=門派事務）"))
     {
-        if (hasmagic(0, 6) && hasmagic(0, 26) && hasmagic(0, 150) && hasmagic(0, 141) && hasmagic(0, 147) && hasmagic(0, 144))
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 9, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
         {
-            Talk("該學的都學了，好生用功．", 9, 0, 0);
-            exit();
-        }
-        if (!hasmagic(0, 6))
-        {
-            if (askselect("修習七傷拳需貢獻60，是否修習？"))
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
             {
-                if (getcontribution() >= 60)
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
                 {
-                    addcontribution(-60);
-                    oldlearnmagic(0, 6, 0);
-                    Talk("為師傳你七傷拳，好生修習．", 9, 0, 0);
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
                 }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 9, 0, 0); }
                 else { Talk("貢獻不足，先去做門派任務吧．", 9, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 26))
-        {
-            if (askselect("修習鎮派絕學葵花神功需貢獻150，是否修習？"))
-            {
-                if (getcontribution() >= 150)
-                {
-                    addcontribution(-150);
-                    oldlearnmagic(0, 26, 0);
-                    Talk("葵花神功博大精深，你當以濟世之心習之，切勿入了歧途．", 9, 0, 0);
-                }
-                else { Talk("貢獻不足．", 9, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 150))
-        {
-            if (askselect("修習搜骨鷹爪功需貢獻40，是否修習？"))
-            {
-                if (getcontribution() >= 40)
-                {
-                    addcontribution(-40);
-                    oldlearnmagic(0, 150, 0);
-                    Talk("為師傳你搜骨鷹爪功，好生修習．", 9, 0, 0);
-                }
-                else { Talk("貢獻不足．", 9, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 141))
-        {
-            if (askselect("修習烈焰寒冰掌需貢獻80，是否修習？"))
-            {
-                if (getcontribution() >= 80)
-                {
-                    addcontribution(-80);
-                    oldlearnmagic(0, 141, 0);
-                    Talk("為師傳你烈焰寒冰掌，好生修習．", 9, 0, 0);
-                }
-                else { Talk("貢獻不足．", 9, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 147))
-        {
-            if (askselect("修習聖火神功需貢獻120，是否修習？"))
-            {
-                if (getcontribution() >= 120)
-                {
-                    addcontribution(-120);
-                    oldlearnmagic(0, 147, 0);
-                    Talk("為師傳你聖火神功，好生修習．", 9, 0, 0);
-                }
-                else { Talk("貢獻不足．", 9, 0, 0); }
-            }
-        }
-        if (!hasmagic(0, 144))
-        {
-            if (askselect("修習乾坤大挪移需貢獻150，是否修習？"))
-            {
-                if (getcontribution() >= 150)
-                {
-                    addcontribution(-150);
-                    oldlearnmagic(0, 144, 0);
-                    Talk("乾坤大挪移乃本門壓箱底的絕學，今日傳你，切記勤修苦練，莫墮了本門威名．", 9, 0, 0);
-                }
-                else { Talk("貢獻不足．", 9, 0, 0); }
             }
         }
         exit();
@@ -103,7 +48,7 @@ if (getsect() == 3)
     if (askselect("執行門派任務？（剿除崆峒弟子，賞貢獻20）"))
     {
         Talk("崆峒派與我明教素來不睦，常來尋釁．你去擋他們一陣，切記點到為止，勿傷人命．", 9, 0, 0);
-        if (trybattle(17, 0))
+        if (trybattlescale(17, 0, -1))
         {
             addcontribution(20);
             Talk("幹得好，這是你的貢獻．", 9, 0, 0);
