@@ -1,5 +1,10 @@
 ﻿#pragma once
 
+#ifndef _USE_MATH_DEFINES
+#define _USE_MATH_DEFINES
+#endif
+#include <math.h>
+
 #include "SDL3/SDL.h"
 #include "SDL3_ttf/SDL_ttf.h"
 
@@ -14,10 +19,6 @@
 #define WIN32_LEAN_AND_MEAN
 #ifndef NOMINMAX
 #define NOMINMAX
-#endif
-
-#ifndef M_PI
-#define M_PI 3.141592653589793
 #endif
 
 //这里是底层部分，将SDL的函数均封装了一次
@@ -252,6 +253,8 @@ enum BlendMode
 class Engine
 {
 private:
+    static inline bool synthetic_mouse_enabled = false;
+    static inline int synthetic_mouse_x = 0, synthetic_mouse_y = 0;
     Engine();
     virtual ~Engine();
 
@@ -538,6 +541,17 @@ public:
     }
 
     static void getMouseState(int& x, int& y);
+    class ScopedMousePosition
+    {
+        bool previous_enabled_;
+        int previous_x_, previous_y_;
+
+    public:
+        ScopedMousePosition(bool enabled, int x, int y);
+        ~ScopedMousePosition();
+        ScopedMousePosition(const ScopedMousePosition&) = delete;
+        ScopedMousePosition& operator=(const ScopedMousePosition&) = delete;
+    };
     void getMouseStateInStartWindow(int& x, int& y) const;
     void setMouseState(int x, int y) const;
     void setMouseStateInStartWindow(int x, int y) const;
@@ -651,7 +665,6 @@ public:
         Rect r = { x, y, w, h };
         SDL_SetTextInputArea(window_, &r, 0);
     }
-
 };
 
 struct Prop

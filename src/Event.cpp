@@ -3,6 +3,7 @@
 #include "BattleMap.h"
 #include "BattleScene.h"
 #include "BattleSceneHades.h"
+#include "BattleSceneRTS.h"
 #include "BattleSceneSekiro.h"
 #include "Font.h"
 #include "GameUtil.h"
@@ -584,6 +585,12 @@ bool Event::tryBattle(int battle_id, int get_exp, int level_delta)
         auto battle = std::make_shared<BattleSceneSekiro>();
         battle->setID(battle_id);
         //battle->setHaveFailExp(get_exp);
+        result = battle->run();
+    }
+    else if (battle_mode == 4)
+    {
+        auto battle = std::make_shared<BattleSceneRTS>();
+        battle->setID(battle_id);
         result = battle->run();
     }
     //还原静态属性；血量保留战斗残余（与原版连续战斗语义一致），夹回原上限

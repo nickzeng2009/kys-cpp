@@ -34,7 +34,7 @@ UIConfig::UIConfig()
     addOption("音樂音量", "music", "volume", volume_options);
     addOption("戰鬥音效", "music", "volumewav", volume_options);
     addOption("行走模式", "game", "smooth_walking", { "原版", "快速", "標準", "慢速" });
-    addOption("戰鬥模式", "game", "battle_mode", { "回合制", "半即時", "黑帝斯", "隻狼" });
+    addOption("戰鬥模式", "game", "battle_mode", { "回合制", "半即時", "黑帝斯", "隻狼", "RTS" });
     addOption("遠征隊規則", "game", "expedition33", { "關閉", "開啟" });
     addOption("戰鬥畫法", "game", "battle_presentation", { "經典", "紙片" });
     addOption("格擋輔助", "game", "easy_block", { "關閉", "開啟" });
@@ -42,7 +42,7 @@ UIConfig::UIConfig()
     addOption("文字顯示", "game", "simplified_chinese", { "繁體", "簡體" });
     addOption("手柄震動", "game", "controller_rumble", { "關閉", "開啟" });
     addOption("虛擬手柄", "game", "use_virtual_stick", { "關閉", "開啟" });
-    addOption("動態晝夜", "game", "dynamic_day_night", { "關閉", "開啟" });
+    addOption("時間系統", "game", "time_mode", { "變化", "正午", "子夜" });
     addOption("貼圖左上高光", "game", "texture_top_left_highlight", { "關閉", "開啟" });
     addOption("全屏", "game", "fullscreen", { "關閉", "開啟" });
 
@@ -115,6 +115,10 @@ void UIConfig::loadConfig()
     {
         int default_value = item.section == "game" && item.key == "texture_top_left_highlight" ? 1 : 0;
         if (item.section == "game" && item.key == "smooth_walking") { default_value = 2; }
+        if (item.section == "game" && item.key == "time_mode")
+        {
+            default_value = GameUtil::getInstance()->getInt("game", "dynamic_day_night", 1) != 0 ? 0 : 1;
+        }
         int value = GameUtil::getInstance()->getInt(item.section, item.key, default_value);
         if (item.section == "music" && (item.key == "volume" || item.key == "volumewav"))
         {

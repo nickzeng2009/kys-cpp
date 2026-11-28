@@ -31,7 +31,8 @@ void Engine::extractAssetsIfNeeded()
     const std::string external = SDL_GetAndroidExternalStoragePath();
     const std::string dest = "/sdcard/kys-cpp/game/";
     const std::string marker = dest + ".game_extracted";
-    auto create_parent_dirs = [](const std::string& path) {
+    auto create_parent_dirs = [](const std::string& path)
+    {
         size_t pos = path.find('/', 1);
         while (pos != std::string::npos)
         {
@@ -817,8 +818,7 @@ void Engine::renderTextureLight(Texture* t, Rect* rect0, Rect* rect1, const std:
 
     if (angle != 0)
     {
-        const double pi = 3.14159265358979323846;
-        const float rad = float(angle * pi / 180.0);
+        const float rad = float(angle * M_PI / 180.0);
         const float c = float(std::cos(rad));
         const float s = float(std::sin(rad));
         const float cx = x0 + w * 0.5f;
@@ -1147,8 +1147,29 @@ void Engine::putAudioStreamCallback(void* userdata, SDL_AudioStream* stream, int
     }
 }
 
+Engine::ScopedMousePosition::ScopedMousePosition(bool enabled, int x, int y) :
+    previous_enabled_(synthetic_mouse_enabled), previous_x_(synthetic_mouse_x), previous_y_(synthetic_mouse_y)
+{
+    synthetic_mouse_enabled = enabled;
+    synthetic_mouse_x = x;
+    synthetic_mouse_y = y;
+}
+
+Engine::ScopedMousePosition::~ScopedMousePosition()
+{
+    synthetic_mouse_enabled = previous_enabled_;
+    synthetic_mouse_x = previous_x_;
+    synthetic_mouse_y = previous_y_;
+}
+
 void Engine::getMouseState(int& x, int& y)
 {
+    if (synthetic_mouse_enabled)
+    {
+        x = synthetic_mouse_x;
+        y = synthetic_mouse_y;
+        return;
+    }
     float xf, yf;
     SDL_GetMouseState(&xf, &yf);
     x = xf;
