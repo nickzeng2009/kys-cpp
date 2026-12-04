@@ -69,3 +69,7 @@ save_backup_*/
 /tools/*.json
 # doc/ 文档不上传（另补 readme）
 /doc/
+# 女主重制：成品图 pic/female/ 入库（散图 + index，2026-12-04 主人裁定）；原件备份/试片/生成管线不入库
+/pic/female_orig/
+/pic/female_trial/
+/pic/female_batch/
