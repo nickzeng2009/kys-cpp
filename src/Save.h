@@ -186,6 +186,12 @@ public:
 
     void makeMaps();    //按名称建映射（ID 保持为「编号」列的值，不再覆写为行序）
 
+    // 门派归属是配置而非存档状态（2026-11-30）：读档后用模板 0.zip 的 magic.门派 按编号覆盖
+    static const std::map<int, int>& templateMagicSect();    //模板 编号→门派，首次调用读一次；模板不可读/缺列返回空表
+    void applyTemplateMagicSect();
+    // 武功性别限制同为配置（2026-12-03）：与门派列同在 applyTemplateMagicSect 里按模板收敛
+    static const std::map<int, int>& templateMagicNeedSexual();
+
     Role* getRoleByName(std::string name) { return roles_by_name_[name]; }
     Magic* getMagicByName(std::string name) { return magics_by_name_[name]; }
     Item* getItemByName(std::string name) { return items_by_name_[name]; }

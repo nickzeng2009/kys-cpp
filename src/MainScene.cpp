@@ -204,10 +204,10 @@ void MainScene::draw()
                     }
                     else
                     {
-                        man_pic_ = MAN_PIC_0 + Scene::towards_ * MAN_PIC_COUNT + step_;    //每个方向的第一张是静止图
+                        man_pic_ = playerWalkPic0() + Scene::towards_ * MAN_PIC_COUNT + step_;    //每个方向的第一张是静止图
                         if (rest_time_ >= BEGIN_REST_TIME)
                         {
-                            man_pic_ = REST_PIC_0 + Scene::towards_ * REST_PIC_COUNT + (rest_time_ - BEGIN_REST_TIME) / REST_INTERVAL % REST_PIC_COUNT;
+                            man_pic_ = playerRestPic0() + Scene::towards_ * REST_PIC_COUNT + (rest_time_ - BEGIN_REST_TIME) / REST_INTERVAL % REST_PIC_COUNT;
                         }
                     }
                     double visual_x = ix + (walking_ ? (walk_to_.x - ix) * walk_progress_ : 0);

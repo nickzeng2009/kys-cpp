@@ -27,7 +27,9 @@ if (getsect() == 0)
             else
             {
                 slot = slots[r];
-                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 70, 0, 0); }
+                r = learnsectmagic(slot);
+                if (r > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 70, 0, 0); }
+                else if (r == -3) { Talk("我少林武功只傳男弟子，你已非完身，請回吧．", 70, 0, 0); }
                 else { Talk("貢獻不足，先去做門派任務吧．", 70, 0, 0); }
             }
         }

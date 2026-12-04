@@ -89,6 +89,8 @@ public:
     void changeMainMapMusic(int music_id);
     bool askJoin();
     void join(int role_id);
+    //修炼/装备秘籍（2026-12-03）：自宫秘籍（葵花宝典/辟邪剑谱）先弹"挥刀自宫"确认，确认后主角变无性再装备；取消返回 false
+    bool equipItemWithConfirm(Role* r, Item* i);
     bool askRest();
     void rest();
     void lightScene();

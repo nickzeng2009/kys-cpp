@@ -1,6 +1,7 @@
 ﻿#include "Scene.h"
 #include "DayNightSystem.h"
 #include "GameUtil.h"
+#include "Save.h"
 #include "TextureManager.h"
 #include <algorithm>
 #include <cmath>
@@ -14,6 +15,26 @@ Scene::Scene()
 
 Scene::~Scene()
 {
+}
+
+int Scene::playerWalkPic0()
+{
+    auto player = Save::getInstance()->getRole(0);
+    return player && player->Sexual == 1 ? 3501 : 2501;
+}
+
+int Scene::playerRestPic0()
+{
+    auto player = Save::getInstance()->getRole(0);
+    return player && player->Sexual == 1 ? 3529 : 2529;
+}
+
+// 主角专属剧情动画帧（脚本 PlayAnimation(-1,…) 硬编码 smap 帧号，如开场 3445-3500）：女主用 +2000 段的
+// 女主版（4987-…，原版 smap 4128 以上为空洞）。仅限脚本指定的主角动画帧，普通 NPC 帧不受影响
+int Scene::playerStoryPic(int pic)
+{
+    auto player = Save::getInstance()->getRole(0);
+    return player && player->Sexual == 1 ? pic + 2000 : pic;
 }
 
 std::vector<Color> Scene::wallLanternColors(int number, int x, int y, Point position, Point lamp, bool along_x)

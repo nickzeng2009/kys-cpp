@@ -2,6 +2,7 @@
 #include "strfunc.h"
 #ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
 #include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_log.h>
 #include <filesystem>
 #endif
 
@@ -79,6 +80,21 @@ void GameUtil::selectIOSGamePath()
         std::error_code ec;
         std::filesystem::copy(src, dst, std::filesystem::copy_options::recursive, ec);
         // shortcut: 拷贝中断时残留不完整副本，下次启动因缺 config 会整目录重拷，可接受
+    }
+    // 运行时模板每次启动从包内刷新（2026-11-30）：否则升级安装后 save/0.zip 永远是首启时的旧拷贝，
+    // 新开档与读档收敛（Save::applyTemplateMagicSect）都会用到旧模板；它是静态文件，玩家存档 1-11.zip 不受影响。
+    // 先拷临时文件再 rename：中断不会截坏运行时模板；失败记日志继续用旧模板
+    std::error_code ec_tpl;
+    const std::string tpl_tmp = dst + "save/0.zip.tmp";
+    std::filesystem::copy_file(src + "save/0.zip", tpl_tmp, std::filesystem::copy_options::overwrite_existing, ec_tpl);
+    if (ec_tpl)
+    {
+        SDL_Log("kys-cpp: template 0.zip refresh failed: %s", ec_tpl.message().c_str());
+    }
+    else
+    {
+        std::error_code ec_rename;
+        std::filesystem::rename(tpl_tmp, dst + "save/0.zip", ec_rename);
     }
     PATH() = dst;
 #endif

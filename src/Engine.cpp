@@ -8,6 +8,7 @@
 #include "ZipFile2.h"
 #endif
 #include <cmath>
+#include <filesystem>
 #include <vector>
 #ifdef _MSC_VER
 #include <windows.h>
@@ -41,6 +42,25 @@ void Engine::extractAssetsIfNeeded()
         }
         SDL_CreateDirectory(path.c_str());
     };
+
+    // 运行时模板每次启动从包内刷新（2026-11-30）：升级安装后 dest/save/0.zip 否则永远是首启解压的旧拷贝。
+    // 前提：Gradle 工程把 save/0.zip 作为顶层 asset 打包（整包 game.zip 无法随机读单个条目）；asset 不存在则维持首启行为。
+    // 短读 / 负长度不碰现有模板；先写临时文件再 rename，磁盘满或中断不会把好模板截成空文件
+    if (SDL_IOStream* io = SDL_IOFromFile("save/0.zip", "rb"))
+    {
+        const Sint64 size = SDL_GetIOSize(io);
+        std::string buf(size > 0 ? static_cast<size_t>(size) : 0, '\0');
+        const size_t got = buf.empty() ? 0 : SDL_ReadIO(io, buf.data(), buf.size());
+        SDL_CloseIO(io);
+        if (!buf.empty() && got == buf.size())
+        {
+            create_parent_dirs(dest + "save");
+            const std::string tmp_path = dest + "save/0.zip.tmp";
+            filefunc::writeFile(buf.c_str(), (int)buf.size(), tmp_path);
+            std::error_code ec;
+            std::filesystem::rename(tmp_path, dest + "save/0.zip", ec);
+        }
+    }
 
     if (filefunc::fileExist(marker))
     {

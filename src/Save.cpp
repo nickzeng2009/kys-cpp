@@ -7,6 +7,7 @@
 #include "SubScene.h"
 #include "ZipFile2.h"
 #include "filefunc.h"
+#include <cstdlib>
 
 Save::Save()
 {
@@ -81,6 +82,76 @@ void Save::updateAllPtrVector()
     buildById(sects_, sects_by_id_);
 }
 
+// 读模板 0.zip 的 magic 表某 int 列（编号→值），首次调用读一次后缓存。
+// 解到 98.db（99.db 是当前存档的临时文件，不得复用）。KYS_AUTOTEST_TEMPLATE_ZIP=<路径> 仅供钩子回归
+// "模板不可读 / 缺列"两条回退分支——两者都返回空表，调用方按"找不到就不覆盖"处理
+static const std::map<int, int>& templateMagicColumn(const char* column)
+{
+    static std::map<std::string, std::map<int, int>> cache;
+    if (auto it = cache.find(column); it != cache.end())
+    {
+        return it->second;
+    }
+    auto& result = cache[column];
+    const char* override_zip = std::getenv("KYS_AUTOTEST_TEMPLATE_ZIP");
+    ZipFile2 zip;
+    zip.openRead(override_zip ? override_zip : Save::getInstance()->getFilename(0, 'z'));
+    if (!zip.opened())
+    {
+        LOG("template 0.zip not readable, magic {} falls back to save values\n", column);
+        return result;
+    }
+    auto tmp = Save::getInstance()->getFilename(98, 'r');
+    filefunc::writeStringToFile(zip.readFile("1.db"), tmp);
+    {
+        SQLite3Wrapper db(tmp);
+        // stmt 先于 db 析构（finalize 后才 close）。勿显式 db.close()：语句未 finalize 时 sqlite3_close 返回 BUSY，
+        // 包装类却已置空句柄 → 连接泄漏，Windows 下 98.db 删不掉
+        auto stmt = db.query(std::format("select 编号,{} from magic", column));
+        if (stmt.isValid())
+        {
+            while (stmt.step())
+            {
+                result[stmt.getColumnInt(0)] = stmt.getColumnText(1) ? stmt.getColumnInt(1) : -1;    // NULL 按 -1：getColumnInt 对 NULL 回 0 = 少林/男
+            }
+        }
+        else
+        {
+            // 4in1 其它资源包的模板无此列是其稳态：只记这一次，不每次读档刷错误
+            LOG("template magic has no {} column, falls back to save values\n", column);
+        }
+    }
+    filefunc::removeFile(tmp);
+    return result;
+}
+
+const std::map<int, int>& Save::templateMagicSect()
+{
+    return templateMagicColumn("门派");
+}
+
+const std::map<int, int>& Save::templateMagicNeedSexual()
+{
+    return templateMagicColumn("性别限制");
+}
+
+void Save::applyTemplateMagicSect()
+{
+    const auto& sect_map = templateMagicSect();
+    const auto& sexual_map = templateMagicNeedSexual();
+    for (auto m : magics_)
+    {
+        if (auto it = sect_map.find(m->ID); it != sect_map.end())
+        {
+            m->Sect = it->second;
+        }
+        if (auto it = sexual_map.find(m->ID); it != sexual_map.end())
+        {
+            m->NeedSexual = it->second;
+        }
+    }
+}
+
 bool Save::load(int num)
 {
     if (!checkSaveFileExist(num))
@@ -105,6 +176,7 @@ bool Save::load(int num)
     SQLite3Wrapper db(filenamedb);
     loadRFromDB(db);
     updateAllPtrVector();
+    applyTemplateMagicSect();    //门派列是配置：按模板收敛（load(0) 自身即模板，等价无操作）
 
     //读取SD数据
     //注意比较多的回退情况，即找不到zip时，又单独找其他文件

@@ -723,8 +723,10 @@ void UIItem::onPressedOK()
             }
             if (role && role->canUseItem(current_item_))
             {
-                role->equip(current_item_);
-                dropped_item_ = current_item_;
+                if (Event::getInstance()->equipItemWithConfirm(role, current_item_))
+                {
+                    dropped_item_ = current_item_;
+                }
             }
         }
         else if (current_item_->ItemType == 4)

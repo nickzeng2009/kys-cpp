@@ -305,7 +305,9 @@ struct glz::meta<Magic>
         "杀伤内力7", [](auto&& s) -> auto& { return s.HurtMP[6]; },
         "杀伤内力8", [](auto&& s) -> auto& { return s.HurtMP[7]; },
         "杀伤内力9", [](auto&& s) -> auto& { return s.HurtMP[8]; },
-        "杀伤内力10", [](auto&& s) -> auto& { return s.HurtMP[9]; }
+        "杀伤内力10", [](auto&& s) -> auto& { return s.HurtMP[9]; },
+        "门派", &T::Sect,    //名义归属（2026-11-30）
+        "性别限制", &T::NeedSexual    //（2026-12-03）放末尾使列落表尾，与 ALTER TABLE ADD COLUMN 位置一致
     );
 };
 

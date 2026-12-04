@@ -88,6 +88,12 @@ public:
 
     void setManPic(int pic) { man_pic_ = pic; }
 
+    //主角行走/休息图的首帧号，按主角性别选组（mmap 与 smap 用同一组编号）：
+    //男 2501(行走 4向×7) / 2529(休息 4向×6)；女 3501 / 3529（原版资源包 3501-3552 的天然空洞，2026-12-03）
+    static int playerWalkPic0();
+    static int playerRestPic0();
+    static int playerStoryPic(int pic);    // 主角专属剧情动画帧按性别偏移（女主 +2000）
+
     void checkWalk(int x, int y, EngineEvent& e);    //一些公共部分，未完成
 
     Point getPositionOnRender(int x, int y, int view_x, int view_y);

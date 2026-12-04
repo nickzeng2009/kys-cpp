@@ -3034,24 +3034,8 @@ int sectTypeOfRole(Role* r)
 
 int sectTypeOfMagic(Magic* m)
 {
-    // sect 表 12 槽反查：在任一派槽中即为该派属性，否则散人 Normal
-    if (!m)
-    {
-        return TYPE_NORMAL;
-    }
-    auto save = Save::getInstance();
-    for (int s = 0; s < save->getSectCount(); s++)
-    {
-        auto sect = save->getSect(s);
-        for (int slot = 0; slot < 12; slot++)
-        {
-            if (sect && sect->Magics[slot] == m->ID)
-            {
-                return s;
-            }
-        }
-    }
-    return TYPE_NORMAL;
+    // 门派归属是配置：读 magic 表「门派」列（2026-11-30 起取代 sect 12 槽反查，主人 v1 标注的 44 门由此获得属性）；越界/散人 = Normal
+    return (m && m->Sect >= 0 && m->Sect < SECT_TYPE_N) ? m->Sect : TYPE_NORMAL;
 }
 }    // namespace
 

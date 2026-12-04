@@ -19,10 +19,8 @@ public:
 
     void divide2(MapSquareInt& m1, MapSquare<Object>& m);
 
-    int MAN_PIC_0 = 2501;         //初始主角图
-    int MAN_PIC_COUNT = 7;        //单向主角图张数
-    int REST_PIC_0 = 2529;        //初始主角休息图
-    int REST_PIC_COUNT = 6;       //单向休息图张数
+    int MAN_PIC_COUNT = 7;        //单向主角图张数（首帧号见 Scene::playerWalkPic0，按主角性别选组）
+    int REST_PIC_COUNT = 6;       //单向休息图张数（首帧号见 Scene::playerRestPic0）
     int SHIP_PIC_0 = 3715;        //初始船图
     int SHIP_PIC_COUNT = 4;       //单向船图张数
     int BEGIN_REST_TIME = 200;    //开始休息的时间

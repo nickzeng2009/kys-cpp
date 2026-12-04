@@ -623,6 +623,19 @@ bool Event::askJoin()
     return menu2_->run() == 0;
 }
 
+bool Event::equipItemWithConfirm(Role* r, Item* i)
+{
+    if (!r || !i) { return false; }
+    if (Role::isCastrateBook(i))
+    {
+        if (!askSelect("欲练神功，挥刀自宫！少侠考虑清楚了吗？")) { return false; }
+        setSexual(r->ID, 2);
+        LOG("[sexual] role {} practiced item {} and became neuter\n", r->ID, i->ID);
+    }
+    r->equip(i);
+    return true;
+}
+
 //角色加入，同时获得对方身上的物品
 void Event::join(int role_id)
 {
@@ -810,12 +823,13 @@ void Event::playAnimation(int event_index, int begin_pic, int end_pic)
     if (event_index == -1)
     {
         int inc = GameUtil::sign(end_pic - begin_pic);
+        LOG("[story] playAnimation man {} -> {}\n", begin_pic / 2, Scene::playerStoryPic(begin_pic / 2));
         for (int i = begin_pic / 2; i != end_pic / 2; i += inc)
         {
-            subscene_->forceManPic(i);
+            subscene_->forceManPic(Scene::playerStoryPic(i));    //主角专属动画帧：女主 +2000
             subscene_->drawAndPresent();
         }
-        subscene_->forceManPic(end_pic / 2);
+        subscene_->forceManPic(Scene::playerStoryPic(end_pic / 2));
         subscene_->drawAndPresent();
         //subscene_->forceManPic(-1);
     }
@@ -2012,6 +2026,7 @@ int Event::learnSectMagic(int slot)
     if (mid < 0) { return -2; }
     if (hasMagic(0, mid)) { return 0; }
     auto r = playerRole();
+    if (!r->canLearnMagicBySexual(mid)) { return -3; }    //门派武功仅传本门性别（无性两派皆拒），扣贡献前拦
     int price = getSectMagicPrice(slot);
     if (r->SectContribution < price) { return -1; }
     r->SectContribution -= price;

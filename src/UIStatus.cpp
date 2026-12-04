@@ -489,7 +489,7 @@ void UIStatus::onPressedOK()
         setVisible(true);
         if (menu->getUsedItem())
         {
-            role_->equip(menu->getUsedItem());
+            Event::getInstance()->equipItemWithConfirm(role_, menu->getUsedItem());
         }
         UI::getInstance()->setVisible(true);
     };

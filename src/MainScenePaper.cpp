@@ -383,10 +383,10 @@ void MainScenePaper::draw()
     }
     else
     {
-        man_pic_ = MAN_PIC_0 + Scene::towards_ * MAN_PIC_COUNT + step_;
+        man_pic_ = playerWalkPic0() + Scene::towards_ * MAN_PIC_COUNT + step_;
         if (rest_time_ >= BEGIN_REST_TIME)
         {
-            man_pic_ = REST_PIC_0 + Scene::towards_ * REST_PIC_COUNT + (rest_time_ - BEGIN_REST_TIME) / REST_INTERVAL % REST_PIC_COUNT;
+            man_pic_ = playerRestPic0() + Scene::towards_ * REST_PIC_COUNT + (rest_time_ - BEGIN_REST_TIME) / REST_INTERVAL % REST_PIC_COUNT;
         }
     }
     sprites.push_back({ TextureManager::getInstance()->getTexture("mmap", man_pic_), nullptr, man_pos, {}, {}, calc_depth(man_pos), 0 });

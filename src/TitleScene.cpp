@@ -269,6 +269,49 @@ void TitleScene::onEntrance()
                 check("getMagic(93) is hole", save->getMagic(93) == nullptr);
                 check("getMagic(102) is hole (达摩剑 removed)", save->getMagic(102) == nullptr);    // 2026-11-28 与原版 59 近名重复，主人裁定删除
                 check("getMagic(59) is 達摩劍法", magicName(59) == "達摩劍法");
+                check("getMagic(187) is hole (左右搏击之术 removed)", save->getMagic(187) == nullptr);    // 2026-11-29 非攻击技能：引擎原生左右互搏是人物属性，主人裁定删除
+                // 门派归属字段化（2026-11-30）：magic.门派 是相克/STAB 唯一来源；读档后由模板按编号收敛（Save::applyTemplateMagicSect）。
+                // KYS_AUTOTEST_TEMPLATE_ZIP=<缺列或不存在的 0.zip> 回归 templateMagicSect 的两条真实回退分支
+                // （配夹具 b：save/12.zip 门派列全置 -1，内存须保持 -1；夹具由 tools/make_sect_fixture.py 生成）
+                const bool no_tpl = getenv("KYS_AUTOTEST_TEMPLATE_ZIP") != nullptr;
+                const auto& tse = save->templateMagicSect();
+                check(no_tpl ? "fallback: template map empty" : "template magic sect map has 199 rows", no_tpl ? tse.empty() : tse.size() == 199);
+                int sect_bad = 0, non_minus1 = 0;
+                for (auto m : save->getMagics())
+                {
+                    if (auto it = tse.find(m->ID); it != tse.end() && it->second != m->Sect) { sect_bad++; }
+                    if (m->Sect != -1) { non_minus1++; }
+                }
+                check(no_tpl ? "fallback: every magic keeps save value -1 (fixture b)" : "magic sect == template for all rows", no_tpl ? non_minus1 == 0 : sect_bad == 0);
+                auto sect_by_id = [&](int id) { for (auto m : save->getMagics()) { if (m->ID == id) { return m->Sect; } } return -99; };    // getMagic(0) 对占位 0 号返回空，统一遍历取值
+                check("magic 0 普通攻擊 sect == -1 散人", sect_by_id(0) == -1);
+                if (!no_tpl)
+                {
+                    check("getMagic(12).Sect == 9 雪山", sect_by_id(12) == 9);
+                    check("getMagic(110).Sect == 0 少林", sect_by_id(110) == 0);
+                    check("getMagic(142).Sect == 12 白驼", sect_by_id(142) == 12);
+                    check("getMagic(59).Sect == 0 少林", sect_by_id(59) == 0);
+                }
+                Role atk, def, mj;    // 仅作倍率计算的属性载体（Role 非 RunNode），不入节点树
+                atk.SectID = 0;    // 少林
+                def.SectID = -1;    // 散人（Normal 列：少林→散人 = 1）
+                mj.SectID = 3;     // 明教（少林→明教 = 0.5）
+                auto magic104 = save->getMagic(104), magic110 = save->getMagic(110);
+                int stab = battle->applySectTypeMultiplier(100, &atk, &def, magic104);
+                check(no_tpl ? "fallback: 少林 role + 104 stays Normal -> 100" : "STAB: 少林 role + 104 伏魔剑(少林) -> 150", stab == (no_tpl ? 100 : 150));
+                int cross = battle->applySectTypeMultiplier(100, &mj, &def, magic110);
+                check("no STAB: 明教 role + 110 拈花指(少林) -> 100", cross == 100);
+                if (!no_tpl)
+                {
+                    check("STAB x chart: 少林 role + 104 vs 明教 0.5 -> 75", battle->applySectTypeMultiplier(100, &atk, &mj, magic104) == 75);    // 100×1.5×0.5
+                }
+                Magic probe{};    // 钳位：越界 / 负值 / 空指针一律 Normal，不得越界读表（SECT_TYPE_N=14 定义在 BattleScene.cpp 匿名空间）
+                for (int bad_sect : {14, 99, -2})
+                {
+                    probe.Sect = bad_sect;
+                    check("clamp: out-of-range Sect -> Normal (100, no STAB)", battle->applySectTypeMultiplier(100, &atk, &def, &probe) == 100);
+                }
+                check("null magic -> Normal (100)", battle->applySectTypeMultiplier(100, &atk, &def, nullptr) == 100);
                 check("getRole(0).ID == 0", r && r->ID == 0);
                 check("getRoles().size() == 532", save->getRoles().size() == 532);
                 LOG("[autotest] cure getMagic(180) -> \"{}\"\n", magicName(180));
@@ -319,7 +362,59 @@ void TitleScene::onEntrance()
                 LOG("[autotest] practice done, failed={}\n", failed);
                 exit(failed ? 1 : 0);
             }
-            MainScene::getInstance()->forceEnterSubScene(map, x, y);
+            // 测试钩子：KYS_AUTOTEST_SEXUAL 回归武功/秘籍性别门禁（2026-12-03）。用 0.zip 模板，无需进战斗。
+            // 规则：门派武功=所属门派 sect.性别限制（少林 0 男 / 峨嵋 1 女），无性（2）两派皆拒；
+            //      自宫秘籍（#78 辟邪 / #93 葵花）仅男可修；learnMagic 对性别不符返回 -4
+            if (getenv("KYS_AUTOTEST_SEXUAL"))
+            {
+                auto save = Save::getInstance();
+                auto r = save->getRole(0);
+                int failed = 0;
+                auto check = [&](const char* name, bool ok)
+                {
+                    LOG("[autotest] sexual {} {}\n", ok ? "PASS" : "FAIL", name);
+                    if (!ok) { failed++; }
+                };
+                auto sect0 = save->getSect(0), sect6 = save->getSect(6);
+                check("sect 0 shaolin male-only", sect0 && sect0->NeedSexual == 0);
+                check("sect 6 emei female-only", sect6 && sect6->NeedSexual == 1);
+                int male_magic = -1, female_magic = -1;
+                for (int s : {0, 6})
+                {
+                    for (int k = 0; k < 12 && (s == 0 ? male_magic : female_magic) < 0; k++)
+                    {
+                        if (auto m = save->getMagic(save->getSect(s)->Magics[k]); m && m->ID > 0) { (s == 0 ? male_magic : female_magic) = m->ID; }
+                    }
+                }
+                check("found a shaolin magic and an emei magic", male_magic > 0 && female_magic > 0);
+                int orig = r->Sexual;
+                r->Sexual = 0;
+                check("male can learn shaolin", r->canLearnMagicBySexual(male_magic));
+                check("male cannot learn emei", !r->canLearnMagicBySexual(female_magic));
+                check("male can practice biexe", r->canPracticeBySexual(save->getItem(78)) && r->canPracticeBySexual(save->getItem(93)));
+                r->Sexual = 1;
+                check("female cannot learn shaolin", !r->canLearnMagicBySexual(male_magic));
+                check("female can learn emei", r->canLearnMagicBySexual(female_magic));
+                check("female cannot practice castrate books", !r->canPracticeBySexual(save->getItem(78)) && !r->canPracticeBySexual(save->getItem(93)));
+                check("female cannot use biexe item", !r->canUseItem(save->getItem(78)));
+                r->Sexual = 2;
+                check("neuter cannot learn shaolin nor emei", !r->canLearnMagicBySexual(male_magic) && !r->canLearnMagicBySexual(female_magic));
+                check("neuter cannot practice castrate books again", !r->canPracticeBySexual(save->getItem(93)));
+                check("unrestricted magic still learnable by all", r->canLearnMagicBySexual(save->getMagic(1)));
+                int slot = -1;
+                for (int k = 0; k < ROLE_MAGIC_COUNT && slot < 0; k++) { if (r->MagicID[k] <= 0) { slot = k; } }
+                r->Sexual = 1;
+                check("learnMagic returns -4 for shaolin as female", r->learnMagic(male_magic) == -4);
+                check("learnMagic did not consume a slot", slot < 0 || r->MagicID[slot] <= 0);
+                r->Sexual = orig;
+                LOG("[autotest] sexual done, failed={}\n", failed);
+                exit(failed ? 1 : 0);
+            }
+            // 图号 -1 = 不进子场景，直接在大地图存档位置开跑（回归主角大地图行走图，如女主帧号组）
+            if (map != -1)
+            {
+                MainScene::getInstance()->forceEnterSubScene(map, x, y);
+            }
             MainScene::getInstance()->run();
             LOG("[autotest] done\n");
             exit(0);

@@ -13,8 +13,7 @@ public:
 
     int view_x_ = 0, view_y_ = 0;
 
-    int const MAN_PIC_0 = 2501;            //初始场景主角图偏移量
-    int const MAN_PIC_COUNT = 7;           //单向主角图张数
+    int const MAN_PIC_COUNT = 7;           //单向主角图张数（首帧号见 Scene::playerWalkPic0，按主角性别选组）
     int submap_id_;   //场景号
 
     SubMapInfo* submap_info_;
@@ -72,7 +71,7 @@ public:
     virtual bool isOutScreen(int x, int y) override;
     virtual bool canWalk(int x, int y) override;
 
-    int calManPic() { return MAN_PIC_0 + towards_ * MAN_PIC_COUNT + step_; }  //每个方向的第一张是静止图
+    int calManPic() { return playerWalkPic0() + towards_ * MAN_PIC_COUNT + step_; }  //每个方向的第一张是静止图
     void forceManPic(int pic) { force_man_pic_ = pic; }
 
     void forceExit();

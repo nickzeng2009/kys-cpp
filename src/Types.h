@@ -269,6 +269,15 @@ public:
     int learnMagic(Magic* magic);
     int learnMagic(int magic_id);
 
+    //武功性别门禁（2026-12-03）：-1 不限；门派武功=所属门派 sect.性别限制（少林 0 男 / 峨嵋 1 女），
+    //无性（2）对两派一律拒绝；散门武功按 magic 表「性别限制」列（默认 -1 不限）
+    bool canLearnMagicBySexual(Magic* m);
+    bool canLearnMagicBySexual(int magic_id);
+    //自宫秘籍（葵花宝典 #93 / 辟邪剑谱 #78，仅男可修；修成后变无性）——设计常量，不走存档列
+    static bool isCastrateBook(Item* i);
+    //秘籍性别门禁：自宫秘籍仅男；挂武功的按武功门禁
+    bool canPracticeBySexual(Item* i);
+
     bool isAuto() { return Auto != 0 || Team != 0; }
 
     void addShowString(std::string text, ShowString::Color_t color = { 255, 255, 255, 255 }, int size = 28) { Show.ShowStrings.push_back({ text, color, size }); }
@@ -433,6 +442,8 @@ struct MagicSave
     int StatusType = 0;    //攻击附加状态：0-无，1-麻痹，2-中毒，3-烧伤，4-混乱，5-冰冻（ccjh 扩展）
     int StatusRate = 0;    //附加状态触发几率（百分比）
     int CureStatus = 0;    //解除状态位图：1-麻痹，2-烧伤，4-混乱，8-冰冻；>0 为辅助武功（对己方使用、不造成伤害）（ccjh 扩展）
+    int Sect = -1;         //门派归属（名义，2026-11-30）：-1 散人 / 0-13 sect 编号；相克/STAB 唯一来源，读档时由模板收敛。默认必须 -1（同结构体惯例 0 会让缺列旧档全变少林）
+    int NeedSexual = -1;   //性别限制（2026-12-03）：-1 不限 / 0 男 / 1 女；门派武功=所属门派 sect.性别限制，读档由模板收敛。默认 -1（0 会让缺列旧档全变男限定）
     int Attack[10], SelectDistance[10], AttackDistance[10], AddMP[10], HurtMP[10];
     std::string Name;
 };

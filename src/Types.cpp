@@ -197,6 +197,10 @@ int Role::learnMagic(int magic_id)
     {
         return -1;
     }
+    if (!canLearnMagicBySexual(magic_id))
+    {
+        return -4;    //性别不符（门派武功仅传男/女，无性两派皆拒）
+    }
     //检查是否已经学得
     int index = -1;
     for (int i = 0; i < ROLE_MAGIC_COUNT; i++)
@@ -231,6 +235,42 @@ int Role::learnMagic(int magic_id)
         MagicLevel[index] = 0;
         return 0;
     }
+}
+
+//武功的性别限制：门派武功（Sect>=0）以 sect 表「性别限制」为准（少林仅男/峨嵋仅女，两派对无性一律拒），
+//散门武功用 magic 表「性别限制」列。-1 不限 / 0 男 / 1 女
+static int magicNeedSexual(Magic* m)
+{
+    if (!m) { return -1; }
+    if (m->Sect >= 0)
+    {
+        if (auto s = Save::getInstance()->getSect(m->Sect)) { return s->NeedSexual; }
+    }
+    return m->NeedSexual;
+}
+
+bool Role::canLearnMagicBySexual(Magic* m)
+{
+    int need = magicNeedSexual(m);
+    if (need < 0) { return true; }
+    return Sexual == need;    //无性（2）≠ 0/1，两派皆拒
+}
+
+bool Role::canLearnMagicBySexual(int magic_id)
+{
+    return canLearnMagicBySexual(Save::getInstance()->getMagic(magic_id));
+}
+
+bool Role::canPracticeBySexual(Item* i)
+{
+    if (isCastrateBook(i)) { return Sexual == 0; }    //自宫秘籍仅男可修（已自宫者不可再修）
+    if (i && i->MagicID > 0) { return canLearnMagicBySexual(i->MagicID); }
+    return true;
+}
+
+bool Role::isCastrateBook(Item* i)
+{
+    return i && i->ItemType == 2 && (i->ID == 78 || i->ID == 93);
 }
 
 //属性型秘籍：不关联武功且可修炼的秘籍，每名角色只能修成一次
@@ -278,6 +318,10 @@ bool Role::canUseItem(Item* i)
     }
     else if (i->ItemType == 1 || i->ItemType == 2)
     {
+        if (!canPracticeBySexual(i))
+        {
+            return false;    //性别不符：女/无性修不得自宫秘籍，门派武功秘籍只传本门性别
+        }
         //若有相关武学，满级则为假，未满级为真
         //若已经学满武学，则为假
         //此处注意，如果有可制成物品的秘籍，则武学满级之后不会再制药了，请尽量避免这样的设置

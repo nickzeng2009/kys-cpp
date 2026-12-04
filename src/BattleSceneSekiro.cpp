@@ -922,7 +922,7 @@ void BattleSceneSekiro::Action(Role* r)
                     if (r->MagicID[i] > 0)
                     {
                         auto m = Save::getInstance()->getMagic(r->MagicID[i]);
-                        if (m->MagicType == r->ActType)
+                        if (m->MagicType == r->ActType && r->canLearnMagicBySexual(m))    //性别不符的武功不可用
                         {
                             v.push_back(m);
                         }

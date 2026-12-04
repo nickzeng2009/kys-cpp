@@ -1,12 +1,7 @@
 # kys-cpp
 
 金庸群侠传复刻版，为区别于其他语言的复刻版，添加后缀cpp。
-  cd /Users/macmini/tools/kys-cpp
-  ./src/build/kys resources/game          # 原版
-  ./src/build/kys resources/game-ptt      # 纸片版（开发中的 3D 观感分支）
- ./src/build/kys resources/game-dragon    # 苍龙逐日
-  ./src/build/kys resources/game-RiverLake # 江湖本
-  
+
 除了经典的回合制战斗外，还包含半即时战斗（含进度条），以及两种完全即时战斗模式。即模仿黑帝斯和只狼的战斗系统。可以通过游戏中的设置选项来切换。
 
 github：https://github.com/scarsty/kys-cpp

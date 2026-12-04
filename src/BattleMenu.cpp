@@ -539,6 +539,7 @@ void BattleMagicMenu::setRole(Role* r)
     for (int i = 0; i < ROLE_MAGIC_COUNT; i++)
     {
         auto m = Save::getInstance()->getRoleLearnedMagic(role_, i);
+        if (m && !role_->canLearnMagicBySexual(m)) { m = nullptr; }    //性别不符的已学武功不列出（如自宫前的门派武功）
         if (m)
         {
             std::string s = m->Name;
