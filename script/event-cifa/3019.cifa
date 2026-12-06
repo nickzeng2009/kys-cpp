@@ -1,0 +1,55 @@
+// 血刀派門派事務（事件 3019）：學武功（sect 表數據驅動 12 槽）／門派任務／叛門
+if (getsect() != 13) { exit(); }
+if (askselect("向師父請教武學？（否=門派事務）"))
+{
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 1188, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 1188, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 1188, 0, 0); }
+            }
+        }
+        exit();
+}
+if (askselect("執行門派任務？（挑戰雪山派，賞貢獻20）"))
+{
+    Talk("雪山派那群自命清高的，早就該教訓了．去挑了他們的陣，替我血刀門立威！", 1188, 0, 0);
+    if (trybattlescale(60, 0, -1))
+    {
+        addcontribution(20);
+        Talk("痛快！血刀門的威風，就是這麼打出來的．", 1188, 0, 0);
+    }
+    else { Talk("勝敗乃兵家常事，去準備好再來．", 1188, 0, 0); }
+    exit();
+}
+if (askselect("叛出血刀？（不可逆，聲望-50）"))
+{
+    if (askselect("當真要叛出血刀？"))
+    {
+        setsect(-2, 0);
+        addfame(-50);
+        Talk("背叛血刀門？你比雪山派那些偽君子還蠢．滾！", 1188, 0, 0);
+    }
+    exit();
+}

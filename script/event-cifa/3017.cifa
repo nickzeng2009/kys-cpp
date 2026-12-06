@@ -1,0 +1,55 @@
+// 白駝山門派事務（事件 3017）：學武功（sect 表數據驅動）／門派任務／叛門
+if (getsect() != 12) { exit(); }
+if (askselect("向師父請教武學？（否=門派事務）"))
+{
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 61, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 61, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 61, 0, 0); }
+            }
+        }
+        exit();
+}
+if (askselect("執行門派任務？（蛇谷鬥巨蟒，賞貢獻20）"))
+{
+    Talk("西去蛇谷有巨蟒成精．少爺我去過了，你去練練膽．", 61, 0, 0);
+    if (trybattlescale(66, 0, -1))
+    {
+        addcontribution(20);
+        Talk("不錯嘛，有兩下子．貢獻拿去．", 61, 0, 0);
+    }
+    else { Talk("勝敗乃兵家常事，去準備好再來．", 61, 0, 0); }
+    exit();
+}
+if (askselect("叛出白駝？（不可逆，聲望-50）"))
+{
+    if (askselect("當真要叛出白駝？"))
+    {
+        setsect(-2, 0);
+        addfame(-50);
+        Talk("不跟少爺混了？行啊，別被我的蛇咬到就行．", 61, 0, 0);
+    }
+    exit();
+}

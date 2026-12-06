@@ -1,0 +1,3 @@
+// M6 拜師接線（tools/setup_m6_sects.py）
+if (getsect() == 8) { callevent(3014); exit(); }
+Talk("．．．．．．", 71, 0, 2276);

@@ -1,0 +1,74 @@
+// 峨嵋派門派事務（事件 3012）：學武功（sect 表數據驅動）／門派任務／叛門
+if (getsect() != 6) { exit(); }
+if (askselect("向師父請教武學？（否=門派事務）"))
+{
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 6, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                r = learnsectmagic(slot);
+                if (r > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 6, 0, 0); }
+                else if (r == -3) { Talk("我峨嵋武功只傳女弟子，你已非完身，請回吧．", 6, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 6, 0, 0); }
+            }
+        }
+        exit();
+}
+if (askselect("執行門派任務？（懲戒明教分舵妖人，賞貢獻20）"))
+{
+    Talk("光明頂魔教妖人四處作亂，你去懲戒明教分舵的妖人，揚我峨嵋之威．", 6, 0, 0);
+    if (trybattlescale(8, 0, -1))
+    {
+        addcontribution(20);
+        Talk("幹得好．魔教妖人知道我峨嵋的厲害了．這是你的貢獻．", 6, 0, 0);
+    }
+    else { Talk("勝敗乃兵家常事，去準備好再來．", 6, 0, 0); }
+    exit();
+}
+if (askselect("還俗離峨嵋？（須戰勝自己的心魔，武功保留，可再拜各派）"))
+{
+    if (askselect("心魔由己心而生，刀兵不入，戰勝方可下山，當真要試？"))
+    {
+        Talk("峨嵋弟子還俗，不問旁人——先問過你自己的心．去吧．", 6, 0, 0);
+        if (trybattle(141, 0))
+        {
+            setsect(-1, 0);
+            Talk("心魔已斬，塵緣自了．山門之外，海闊天空．", 6, 0, 0);
+        }
+        else
+        {
+            Talk("連自己都戰不勝，如何下山？回去，再修幾年吧．", 6, 0, 0);
+        }
+    }
+    exit();
+}
+if (askselect("叛出峨嵋？（不可逆，聲望-50）"))
+{
+    if (askselect("當真要叛出峨嵋？"))
+    {
+        setsect(-2, 0);
+        addfame(-50);
+        Talk("你既無心向學，貧尼也留你不得．恩斷義絕，去罷！", 6, 0, 0);
+    }
+    exit();
+}

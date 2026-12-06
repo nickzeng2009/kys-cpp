@@ -1,0 +1,55 @@
+// 星宿派門派事務（事件 3016）：學武功（sect 表數據驅動）／門派任務／叛門
+if (getsect() != 10) { exit(); }
+if (askselect("向師父請教武學？（否=門派事務）"))
+{
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 46, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 46, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 46, 0, 0); }
+            }
+        }
+        exit();
+}
+if (askselect("執行門派任務？（清理門戶逐游坦之，賞貢獻20）"))
+{
+    Talk("游坦之欺師滅祖，投靠丐幫．你去替本座清理門戶！", 46, 0, 0);
+    if (trybattlescale(88, 0, -1))
+    {
+        addcontribution(20);
+        Talk("好！叛徒受辱，本座心慰．賞你貢獻．", 46, 0, 0);
+    }
+    else { Talk("勝敗乃兵家常事，去準備好再來．", 46, 0, 0); }
+    exit();
+}
+if (askselect("叛出星宿？（不可逆，聲望-50）"))
+{
+    if (askselect("當真要叛出星宿？"))
+    {
+        setsect(-2, 0);
+        addfame(-50);
+        Talk("背叛師門？好膽！滾出去，日後別落在本座手裡！", 46, 0, 0);
+    }
+    exit();
+}

@@ -1,0 +1,55 @@
+// 全真教門派事務（事件 3013）：學武功（sect 表數據驅動）／門派任務／叛門
+if (getsect() != 7) { exit(); }
+if (askselect("向師父請教武學？（否=門派事務）"))
+{
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 68, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 68, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 68, 0, 0); }
+            }
+        }
+        exit();
+}
+if (askselect("執行門派任務？（挫大輪寺番僧銳氣，賞貢獻20）"))
+{
+    Talk("蒙古番僧在大輪寺窩藏禍心．你去挫他們銳氣，全真教不能坐視．", 68, 0, 0);
+    if (trybattlescale(91, 0, -1))
+    {
+        addcontribution(20);
+        Talk("好一個全真弟子．這是你的貢獻，拿去吧．", 68, 0, 0);
+    }
+    else { Talk("勝敗乃兵家常事，去準備好再來．", 68, 0, 0); }
+    exit();
+}
+if (askselect("叛出全真？（不可逆，聲望-50）"))
+{
+    if (askselect("當真要叛出全真？"))
+    {
+        setsect(-2, 0);
+        addfame(-50);
+        Talk("你既背棄道門，貧道也無話可說．去吧，好自為之．", 68, 0, 0);
+    }
+    exit();
+}

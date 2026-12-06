@@ -1,0 +1,56 @@
+// 雪山派門派事務（事件 3015）：學武功（sect 表數據驅動）／門派任務／叛門
+if (getsect() != 9) { exit(); }
+if (askselect("向師父請教武學？（否=門派事務）"))
+{
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 43, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < 12; i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (slot == 1 && getmarried() != -2) { Talk("此掌法須心碎之人方可領悟，你與它的緣分未到．", 43, 0, 0); }
+                else                 if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 43, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 43, 0, 0); }
+            }
+        }
+        exit();
+}
+if (askselect("執行門派任務？（獵殺後山雪怪，賞貢獻20）"))
+{
+    Talk("後山雪怪傷人．你去凌霄城外獵殺雪怪，就當練劍．", 43, 0, 0);
+    if (trybattlescale(5, 0, -1))
+    {
+        addcontribution(20);
+        Talk("劍法有長進．這是你的貢獻．", 43, 0, 0);
+    }
+    else { Talk("勝敗乃兵家常事，去準備好再來．", 43, 0, 0); }
+    exit();
+}
+if (askselect("叛出雪山？（不可逆，聲望-50）"))
+{
+    if (askselect("當真要叛出雪山？"))
+    {
+        setsect(-2, 0);
+        addfame(-50);
+        Talk("雪山派容不下你這等弟子．凌霄城的門，永遠關上了．", 43, 0, 0);
+    }
+    exit();
+}
