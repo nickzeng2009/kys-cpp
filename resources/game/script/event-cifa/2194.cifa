@@ -1,5 +1,7 @@
 // 桃花島接線（tools/setup_taohua_join.py）
 if (isusingitem(201)) { callevent(3020); exit(); }
+// 2026-12-05 桃花島支線《黑風雙煞·逐徒》：弟子未完成者先走 3113
+if (getsect() == 11 && fmod(floor(getrole(0, "无用") / 3276800), 2) == 0) { callevent(3113); exit(); }
 if (getsect() == 11) { callevent(3021); exit(); }
 // 陸乘風（role 1194）——M6 投放 NPC，事件號=人物編號+1000
 Talk("（他正在临摹师父的书法，一笔一划，极尽虔诚。见你来，搁笔）陸乘風，歸雲莊莊主——那是山下的名號。（他望着島內）在這裏，我只是桃花島的大弟子。", 1194, 0, 0);

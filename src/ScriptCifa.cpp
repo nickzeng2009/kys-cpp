@@ -375,6 +375,33 @@ int ScriptCifa::registerEventFunctions()
     cifa_.register_function("getsubmapinfo", subMapInfoFunc);
     cifa_.register_function("setsubmapinfo", subMapInfoFunc);
 
+    // getevent(子地图号, 槽, 字段)：只读事件桩。字段 0-8 = CannotWalk,Index,Event1,Event2,Event3,CurrentPic,EndPic,BeginPic,PicDelay；
+    // 9/10 = X/Y。地图或槽无效返回 -1。用途：判定原版剧情进度（如明教分舵槽 11 的 E1 变 80 = 成崑事件 76 已了）
+    cifa_.register_function("getevent", [](cifa::ObjectVector& args) -> cifa::Object
+    {
+        if (args.size() < 3) { return cifa::Object(-1.0); }
+        auto info = Save::getInstance()->getSubMapInfo(int(args[0]));
+        if (!info) { return cifa::Object(-1.0); }
+        int slot = int(args[1]), field = int(args[2]);
+        if (slot < 0 || slot >= SUBMAP_EVENT_COUNT) { return cifa::Object(-1.0); }
+        auto e = info->Event(slot);
+        switch (field)
+        {
+        case 0: return cifa::Object(double(e->CannotWalk));
+        case 1: return cifa::Object(double(e->Index));
+        case 2: return cifa::Object(double(e->Event1));
+        case 3: return cifa::Object(double(e->Event2));
+        case 4: return cifa::Object(double(e->Event3));
+        case 5: return cifa::Object(double(e->CurrentPic));
+        case 6: return cifa::Object(double(e->EndPic));
+        case 7: return cifa::Object(double(e->BeginPic));
+        case 8: return cifa::Object(double(e->PicDelay));
+        case 9: return cifa::Object(double(e->X()));
+        case 10: return cifa::Object(double(e->Y()));
+        }
+        return cifa::Object(-1.0);
+    });
+
     auto shopFunc = [](cifa::ObjectVector& args) -> cifa::Object
     {
         return cModifier("Shop", &Save::getShop, args);

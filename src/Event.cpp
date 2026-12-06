@@ -525,6 +525,14 @@ bool Event::askBattle()
 bool Event::tryBattle(int battle_id, int get_exp, int level_delta)
 {
     int result = 0;
+    // 测试钩子：KYS_AUTOTEST_BATTLE_LOSE=<阵号[,阵号…]> 指定阵直接判负（与 battle_debug_win 对称，回归败北分支用）
+    if (const char* lose = std::getenv("KYS_AUTOTEST_BATTLE_LOSE"))
+    {
+        for (auto& id : strfunc::splitString(lose, ","))
+        {
+            if (atoi(id.c_str()) == battle_id) { clearTalkBox(); LOG("[autotest] battle {} forced lose\n", battle_id); return false; }
+        }
+    }
     if (GameUtil::getInstance()->getInt("game", "battle_debug_win", 0) != 0)
     {
         clearTalkBox();
