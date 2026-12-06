@@ -196,6 +196,8 @@ void TitleScene::onEntrance()
                 LOG("[autotest] run event cifa {}\n", path);
                 Event::getInstance()->callEvent(atoi(ac), nullptr);
                 LOG("[autotest] cifa done\n");
+                // KYS_AUTOTEST_CIFA_SAVE=1：脚本跑完存到 99 号槽，供外部 sqlite 读回脚本写入的状态（探针式回归）
+                if (getenv("KYS_AUTOTEST_CIFA_SAVE")) { Save::getInstance()->save(99); LOG("[autotest] cifa saved to 99\n"); }
                 exit(0);
             }
             // 测试钩子：KYS_AUTOTEST_TEX="<组>:<帧>[,<帧>...][;<组>:<帧>...]" 对任意帧号调 renderTexture，
@@ -275,7 +277,7 @@ void TitleScene::onEntrance()
                 // （配夹具 b：save/12.zip 门派列全置 -1，内存须保持 -1；夹具由 tools/make_sect_fixture.py 生成）
                 const bool no_tpl = getenv("KYS_AUTOTEST_TEMPLATE_ZIP") != nullptr;
                 const auto& tse = save->templateMagicSect();
-                check(no_tpl ? "fallback: template map empty" : "template magic sect map has 199 rows", no_tpl ? tse.empty() : tse.size() == 199);
+                check(no_tpl ? "fallback: template map empty" : "template magic sect map has >=190 rows", no_tpl ? tse.empty() : tse.size() >= 190);    // 下限留余量：加删数据都不必改钩子（2026-12-06 删 136/208 后 198 行；曾写 200）
                 int sect_bad = 0, non_minus1 = 0;
                 for (auto m : save->getMagics())
                 {
@@ -313,7 +315,36 @@ void TitleScene::onEntrance()
                 }
                 check("null magic -> Normal (100)", battle->applySectTypeMultiplier(100, &atk, &def, nullptr) == 100);
                 check("getRole(0).ID == 0", r && r->ID == 0);
-                check("getRoles().size() == 532", save->getRoles().size() == 532);
+                check("getRoles().size() >= 535", save->getRoles().size() >= 535);
+                // 免疫状态（2026-12-06）：magic「免疫状态」位图，所会武功带对应位则该状态施加无效；#222 金烏刀法 = 8（冰冻）
+                auto m222 = save->getMagic(222);
+                check("magic 222 immune bitmap is 8", m222 && m222->ImmuneStatus == 8);
+                check("only 222 carries an immune bit", [&]() {
+                    for (auto m : save->getMagics()) { if (m->ID != 222 && m->ImmuneStatus != 0) { return false; } }
+                    return true;
+                }());
+                int free_slot = -1;
+                for (int k = 0; k < ROLE_MAGIC_COUNT && free_slot < 0; k++)
+                {
+                    if (r->MagicID[k] <= 0) { free_slot = k; }
+                }
+                check("role 0 has a free magic slot", free_slot >= 0);
+                if (m222 && free_slot >= 0)
+                {
+                    int old_id = r->MagicID[free_slot];
+                    r->StatusPara = r->StatusBurn = r->StatusConfuse = r->StatusFrozen = 0;
+                    battle->applyBattleStatus(r, 5);
+                    check("without the magic, frozen applies", r->StatusFrozen == 1);
+                    r->StatusFrozen = 0;
+                    r->MagicID[free_slot] = 222;
+                    battle->applyBattleStatus(r, 5);
+                    check("golden crow learner is immune to frozen", r->StatusFrozen == 0);
+                    battle->applyBattleStatus(r, 1);
+                    check("immunity does not cover other statuses", r->StatusPara == 1);
+                    check("learner is not immune to poison type", !r->isImmuneToBattleStatus(2));
+                    r->MagicID[free_slot] = old_id;
+                    r->StatusPara = 0;
+                }
                 LOG("[autotest] cure getMagic(180) -> \"{}\"\n", magicName(180));
                 LOG("[autotest] cure done, failed={}\n", failed);
                 exit(failed ? 1 : 0);
@@ -357,7 +388,10 @@ void TitleScene::onEntrance()
                     r->PracticeItem = -1;
                     check("other book still usable", r->canUseItem(save->getItem(39)));
                     LOG("[autotest] practice mask={}\n", r->PracticedBookMask);
-                    check("saved", save->save(n));
+                    // 模板档（0）绝不回写：引擎存盘按自己的表结构重建（丢占位列/列默认值/列序），
+                    // 2026-12-06 误用 LOAD=0 跑本钩子把 0.zip 重写，靠雪山批次前的备份重放才恢复。本钩子只用于专用测试档
+                    check("refuse to save template slot 0", n != 0);
+                    if (n != 0) { check("saved", save->save(n)); }
                 }
                 LOG("[autotest] practice done, failed={}\n", failed);
                 exit(failed ? 1 : 0);
@@ -401,6 +435,43 @@ void TitleScene::onEntrance()
                 check("neuter cannot learn shaolin nor emei", !r->canLearnMagicBySexual(male_magic) && !r->canLearnMagicBySexual(female_magic));
                 check("neuter cannot practice castrate books again", !r->canPracticeBySexual(save->getItem(93)));
                 check("unrestricted magic still learnable by all", r->canLearnMagicBySexual(save->getMagic(1)));
+                // 武功级限制（2026-12-06）：门派不限性别的门派武功可单门设限；与门派级限制叠加，都须满足。
+                // 借 175 玉女心经（古墓派，门派不限）临时改 NeedSexual / Sect 验证后恢复，不依赖模板里它的当前值
+                auto sect5 = save->getSect(5);
+                auto m175 = save->getMagic(175);
+                check("gumu sect unrestricted and 175 is a gumu magic", sect5 && sect5->NeedSexual < 0 && m175 && m175->Sect == 5);
+                if (sect5 && m175)
+                {
+                    int orig_need = m175->NeedSexual, orig_sect = m175->Sect;
+                    m175->NeedSexual = 1;
+                    r->Sexual = 0;
+                    check("male cannot learn magic with magic-level female-only", !r->canLearnMagicBySexual(m175));
+                    r->Sexual = 1;
+                    check("female can learn magic with magic-level female-only", r->canLearnMagicBySexual(m175));
+                    r->Sexual = 2;
+                    check("neuter cannot learn magic with magic-level female-only", !r->canLearnMagicBySexual(m175));
+                    m175->NeedSexual = 0;
+                    r->Sexual = 0;
+                    check("male can learn magic with magic-level male-only", r->canLearnMagicBySexual(m175));
+                    r->Sexual = 1;
+                    check("female cannot learn magic with magic-level male-only", !r->canLearnMagicBySexual(m175));
+                    m175->Sect = 0;    // 叠加：门派级限制仍生效，不会被武功级反向打开
+                    check("sect-level male-only still applies on top of magic-level female-only", !r->canLearnMagicBySexual(m175));
+                    m175->NeedSexual = -1;
+                    check("magic-level unrestricted falls back to sect restriction", !r->canLearnMagicBySexual(m175));
+                    m175->Sect = orig_sect;
+                    m175->NeedSexual = orig_need;
+                }
+                // 原版峨嵋弟子 141-150 的性别字段修正为女后（2026-12-06，头像本就是女相），她们所会的峨嵋武功须可用
+                if (auto d141 = save->getRole(141); d141 && d141->SectID == 6)
+                {
+                    bool usable = true;
+                    for (int k = 0; k < ROLE_MAGIC_COUNT; k++)
+                    {
+                        if (d141->MagicID[k] > 0 && !d141->canLearnMagicBySexual(d141->MagicID[k])) { usable = false; }
+                    }
+                    check("emei disciples are female and can use their sect magics", d141->Sexual == 1 && usable);
+                }
                 int slot = -1;
                 for (int k = 0; k < ROLE_MAGIC_COUNT && slot < 0; k++) { if (r->MagicID[k] <= 0) { slot = k; } }
                 r->Sexual = 1;

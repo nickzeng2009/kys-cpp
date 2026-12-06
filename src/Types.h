@@ -273,6 +273,7 @@ public:
     //无性（2）对两派一律拒绝；散门武功按 magic 表「性别限制」列（默认 -1 不限）
     bool canLearnMagicBySexual(Magic* m);
     bool canLearnMagicBySexual(int magic_id);
+    bool isImmuneToBattleStatus(int type);    //对某种异常状态是否免疫（所会武功的 magic「免疫状态」位图）
     //自宫秘籍（葵花宝典 #93 / 辟邪剑谱 #78，仅男可修；修成后变无性）——设计常量，不走存档列
     static bool isCastrateBook(Item* i);
     //秘籍性别门禁：自宫秘籍仅男；挂武功的按武功门禁
@@ -444,6 +445,8 @@ struct MagicSave
     int CureStatus = 0;    //解除状态位图：1-麻痹，2-烧伤，4-混乱，8-冰冻；>0 为辅助武功（对己方使用、不造成伤害）（ccjh 扩展）
     int Sect = -1;         //门派归属（名义，2026-11-30）：-1 散人 / 0-13 sect 编号；相克/STAB 唯一来源，读档时由模板收敛。默认必须 -1（同结构体惯例 0 会让缺列旧档全变少林）
     int NeedSexual = -1;   //性别限制（2026-12-03）：-1 不限 / 0 男 / 1 女；门派武功=所属门派 sect.性别限制，读档由模板收敛。默认 -1（0 会让缺列旧档全变男限定）
+    int ImmuneStatus = 0;  //免疫状态位图（2026-12-06）：1-麻痹，2-烧伤，4-混乱，8-冰冻；角色所会武功里任一门带对应位，该状态对其施加无效
+                           //（Role::isImmuneToBattleStatus，如 #222 金烏刀法=8）。中毒无位。默认 0 = 无免疫
     int Attack[10], SelectDistance[10], AttackDistance[10], AddMP[10], HurtMP[10];
     std::string Name;
 };

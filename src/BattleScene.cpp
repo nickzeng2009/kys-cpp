@@ -3399,6 +3399,11 @@ void BattleScene::poisonEffect(Role* r)
 //施加武功附加的异常状态（状态互斥，已有者不重复施加；中毒复用原版 Poison 值）
 void BattleScene::applyBattleStatus(Role* r, int type)
 {
+    if (r->isImmuneToBattleStatus(type))    //武功被动免疫（magic「免疫状态」位图，如 #222 金烏刀法免冰冻）：不施加，浮字提示
+    {
+        r->addShowString("免疫", { 180, 255, 200, 255 });
+        return;
+    }
     switch (type)
     {
     case 1:    //麻痹

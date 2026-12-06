@@ -237,28 +237,37 @@ int Role::learnMagic(int magic_id)
     }
 }
 
-//武功的性别限制：门派武功（Sect>=0）以 sect 表「性别限制」为准（少林仅男/峨嵋仅女，两派对无性一律拒），
-//散门武功用 magic 表「性别限制」列。-1 不限 / 0 男 / 1 女
-static int magicNeedSexual(Magic* m)
-{
-    if (!m) { return -1; }
-    if (m->Sect >= 0)
-    {
-        if (auto s = Save::getInstance()->getSect(m->Sect)) { return s->NeedSexual; }
-    }
-    return m->NeedSexual;
-}
-
+//武功的性别限制：2026-12-06 起两级**叠加**，都须满足——magic 表「性别限制」列（武功级，-1 不限 / 0 男 / 1 女，
+//门派武功也可单门设限，如古墓 狂潮心法仅男 / 玉女心经仅女）+ 门派武功（Sect>=0）再看 sect 表「性别限制」
+//（少林仅男/峨嵋仅女，两派对无性一律拒）。叠加而非覆盖：单门武功填值打不开门派已有的限制
 bool Role::canLearnMagicBySexual(Magic* m)
 {
-    int need = magicNeedSexual(m);
-    if (need < 0) { return true; }
-    return Sexual == need;    //无性（2）≠ 0/1，两派皆拒
+    if (!m) { return true; }
+    if (m->NeedSexual >= 0 && Sexual != m->NeedSexual) { return false; }
+    if (m->Sect >= 0)
+    {
+        if (auto s = Save::getInstance()->getSect(m->Sect); s && s->NeedSexual >= 0) { return Sexual == s->NeedSexual; }
+    }
+    return true;
 }
 
 bool Role::canLearnMagicBySexual(int magic_id)
 {
     return canLearnMagicBySexual(Save::getInstance()->getMagic(magic_id));
+}
+
+//对某种异常状态是否免疫（2026-12-06）：所会武功里任一门的 magic「免疫状态」位图含该状态的位
+//（1麻痹 2烧伤 4混乱 8冰冻；中毒无位）。如 #222 金烏刀法 = 8，学会即对冰冻免疫
+bool Role::isImmuneToBattleStatus(int type)
+{
+    static constexpr int BITS[6] = { 0, 1, 0, 2, 4, 8 };    //下标 = 附加状态类型
+    if (type < 1 || type > 5 || BITS[type] == 0) { return false; }
+    for (int k = 0; k < ROLE_MAGIC_COUNT; k++)
+    {
+        if (MagicID[k] <= 0) { continue; }
+        if (auto m = Save::getInstance()->getMagic(MagicID[k]); m && (m->ImmuneStatus & BITS[type])) { return true; }
+    }
+    return false;
 }
 
 bool Role::canPracticeBySexual(Item* i)

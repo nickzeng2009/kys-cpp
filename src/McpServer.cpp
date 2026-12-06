@@ -453,6 +453,25 @@ void McpServer::handle(const std::string& message, RunNode* current, bool intera
                 member["max_mp"] = role->MaxMP;
                 result["members"].get_array().push_back(std::move(member));
             }
+            // 主角门派状态（2026-12-05）：支线抉择分支回归要读 setsect/addmorality/leaveteam/位图的结果
+            if (auto player = save->getRole(0))
+            {
+                auto ps = object();
+                ps["sect"] = player->SectID;
+                ps["morality"] = player->Morality;
+                ps["contribution"] = player->SectContribution;
+                ps["fame"] = player->Fame;
+                ps["unuse_bitmap"] = player->UnUse;
+                ps["sexual"] = player->Sexual;
+                // 主角所学武功编号（逗号分隔，2026-12-06）：回歸要斷言「劇情傳功到底學到了哪門」
+                std::string magics;
+                for (int k = 0; k < ROLE_MAGIC_COUNT; k++)
+                {
+                    if (player->MagicID[k] > 0) { magics += (magics.empty() ? "" : ",") + std::to_string(player->MagicID[k]); }
+                }
+                ps["magics"] = magics;
+                result["player"] = std::move(ps);
+            }
         }
     }
     else if (name == "get_inventory")
