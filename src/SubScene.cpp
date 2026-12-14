@@ -239,7 +239,7 @@ void SubScene::draw()
                 {
                     //回家队友桩（2026-11-24）：有日常站姿走下方 smap 原版站桩（CurrentPic）；
                     //无日常站姿（桩 Index>0）回退该角色战斗站姿 fight/fight{HeadID}，帧号=每向帧数(Index)×face，face 取主角朝向
-                    if (event->Event1 >= 5000 && event->Event1 < 6000 && event->Index > 0)
+                    if (event->Event1 >= Event::HOME_EVENT_BEGIN && event->Event1 < Event::HOME_EVENT_END && event->Index > 0)
                     {
                         auto teammate = Save::getInstance()->getRole(event->Event1 - 5000);
                         if (teammate)
@@ -668,7 +668,7 @@ void SubScene::placeTeammatesAtHome()
         }
         e->CannotWalk = 1;    // 桩格不可走：撞桩转向才能面向队友触发对话，否则会走上格
         e->Event1 = 5000 + rid;
-        e->Event2 = 6000 + rid;
+        e->Event2 = role->isPet() ? -1 : 6000 + rid;    //在家不能对宠物使用物品（对话 5000+编号 对宠物是动作描述）
         e->setPosition(x, y, submap_info_);
         submap_info_->EventIndex(x, y) = slot;    // setPosition 是搬移语义（旧索引搬到新位置），空槽须手动登记索引，否则不绘制、不可交互
         placed.emplace_back(x, y);
@@ -681,7 +681,7 @@ void SubScene::removeTeammatesAtHome(SubMapInfo* info)
     for (int i = 5; i < SUBMAP_EVENT_COUNT; i++)
     {
         auto e = info->Event(i);
-        if (e->Event1 >= 5000 && e->Event1 < 7000)
+        if (e->Event1 >= Event::HOME_EVENT_BEGIN && e->Event1 < Event::HOME_EVENT_END)
         {
             if (e->X() >= 0 && e->Y() >= 0) { info->LayerData(3, e->X(), e->Y()) = -1; }
             e->Event1 = 0;

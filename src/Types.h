@@ -168,6 +168,10 @@ public:
 
     //已修成的属性型秘籍位图，bit=该书在全部属性型秘籍中按编号排序的序号；每名角色仅可修成一次
     int PracticedBookMask = 0;
+
+    //装备限制（收服野怪，2026-12-11）：位图 1 武器 / 2 防具 / 4 秘籍；-1 不限。默认必须 -1（0 = 什么都不能装备）。
+    //消费方只有 Role::canUseItem；新列放 glz::meta<Role> 末尾（NewSave.h），与 ALTER TABLE ADD COLUMN 的位置一致
+    int EquipLimit = -1;
 };
 
 //实际的角色数据，基类之外的通常是战斗属性
@@ -278,6 +282,24 @@ public:
     static bool isCastrateBook(Item* i);
     //秘籍性别门禁：自宫秘籍仅男；挂武功的按武功门禁
     bool canPracticeBySexual(Item* i);
+    //「装备限制」位图是否允许该物品：武器、防具、秘籍三类受限，药品暗器不受限
+    bool canEquipByLimit(Item* i);
+
+    //宠物（收服野怪，2026-12-11）：编号 1215–1218 蜘蛛 / 鱷魚 / 雪怪 / 巨蟒——设计常量，全队同时只能有一只
+    static bool isPetId(int role_id) { return role_id >= 1215 && role_id <= 1218; }
+    bool isPet() { return isPetId(ID); }
+    //巨蟒化形（2026-12-12 主人裁定：只有巨蟒、25 级起、规则仍是宠物，只换形象）。
+    //形象全跟着头像编号走（战斗包 fight/fight{头像} / 头像 / 在家站姿 / 对话头像），所以化形 = 换头像编号
+    static constexpr int PYTHON_ID = 1218, PYTHON_HEAD = 98, PYTHON_HUMAN_HEAD = 998, PYTHON_HUMAN_LEVEL = 25;
+    bool isPythonHumanForm() const { return ID == PYTHON_ID && HeadID == PYTHON_HUMAN_HEAD; }
+    //升级后调用：巨蟒到 25 级换成人形头像并让战斗帧缓存失效；返回本次是否化形
+    bool tryPythonTransform();
+    //新建角色 / 收服宠物的初始属性随机（原 RandomRole::randomizeRole 的随机部分，建号与收服共用）
+    void randomizeInitialStats();
+    //宠物入队重置：卸下装备与秘籍、专属武功回到 1 级、1 级 0 经验、状态清空，再随机属性（气血内力全满）
+    void resetAsNewPet();
+    //卸下武器、防具、秘籍，物品的 User 释放回可用（原版队友离队不脱装备；目前只有宠物离队 / 重新收服时用）
+    void releaseEquip();
 
     bool isAuto() { return Auto != 0 || Team != 0; }
 
@@ -568,13 +590,14 @@ struct Shop : ShopSave
 };
 
 // 门派定义（静态表 sect，随新开档拷贝）
+constexpr int SECT_MAGIC_SLOTS = 28;    // sect 表「镇派武功N」槽数（2026-12-13 由 12 扩容）：引擎 / cifa / 工具链都以它为准
 struct Sect
 {
     int ID = 0;
     std::string Name;
     int SubMapID = -1;      // 据点子地图编号
     int GoodBad = 0;        // 0 正 1 邪
-    int Magics[12] = {};    // 门派可学武功编号（12 槽：入门/镇派+武库十档），-1 为空位
+    int Magics[SECT_MAGIC_SLOTS] = {};    // 门派可学武功编号（28 槽：入门 / 镇派 + 武库），-1 与 0 均为空位
     int NeedIQ = 0;         // 资质下限
     int NeedMorality = 0;   // 品德下限
     int NeedSexual = -1;    // -1 不限 0 男 1 女

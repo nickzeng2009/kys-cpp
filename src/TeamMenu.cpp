@@ -1,6 +1,7 @@
 ﻿#include "TeamMenu.h"
 #include "Button.h"
 #include "Save.h"
+#include <cstdlib>
 
 TeamMenu::TeamMenu()
 {
@@ -75,6 +76,16 @@ void TeamMenu::onEntrance()
         {
             setText("隊中無人可用");
         }
+    }
+    // 测试钩子：KYS_AUTOTEST_TEAM_ALL 时出战选人全选并直接确认——战斗场景启动后 MCP 的按键与点击一律被拒，
+    // 选人菜单没法无头驱动（配 KYS_AUTOTEST_AUTOBATTLE 回归宠物参战）；不设零行为
+    if (mode_ == 1 && std::getenv("KYS_AUTOTEST_TEAM_ALL"))
+    {
+        for (auto h : heads_)
+        {
+            if (h->getRole()) { h->setResult(0); }
+        }
+        setExit(true);
     }
 }
 

@@ -1,6 +1,7 @@
 ﻿#include "MainScene.h"
 #include "Console.h"
 #include "DayNightSystem.h"
+#include "Event.h"
 #include "Fade.h"
 #include "Font.h"
 #include "GameUtil.h"
@@ -13,8 +14,25 @@
 #include "UI.h"
 #include "UISave.h"
 #include "Weather.h"
+#include "filefunc.h"
+#include "strfunc.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <format>
+#include <utility>
+
+namespace
+{
+    //大地图四邻：left=x-1 right=x+1 up=y-1 down=y+1（同 Scene::getTowardsPosition）
+    constexpr int DIRS[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+
+    //大地图投放条目的出现条件：role 0「无用」位图的某一位（等价脚本的 fmod(floor(无用/位),2)==值），cond_bit<0 = 恒满足
+    bool npcConditionMet(const MainScene::MainMapNpc& npc)
+    {
+        return npc.cond_bit < 0 || Save::getInstance()->getRole(0)->UnUse / npc.cond_bit % 2 == npc.cond_value;
+    }
+}
 
 MainScene::MainScene()
 {
@@ -112,6 +130,7 @@ void MainScene::draw()
         int index;
         TextureWarpper* tex;
         Point p;
+        double zoom = 1;
     };
 
     //Timer t1;
@@ -221,10 +240,21 @@ void MainScene::draw()
             }
         }
     }
-    //for (auto i = map.begin(); i != map.end(); i++)
-    //{
-    //    TextureManager::getInstance()->renderTexture("mmap", i->second.i, i->second.p.x, i->second.p.y);
-    //}
+    //投放的人物与明雷：与静止的主角同一排序键，随建筑一起排序绘制（自动获得遮挡与昼夜光照）
+    for (auto& npc : npcs_)
+    {
+        if (building_count >= int(building_vec.size())) { break; }
+        auto p = getWalkingPositionOnRender(npc.x, npc.y, man_x_, man_y_);
+        p.x += x_;
+        p.y += y_;
+        if (npc.zoom != 1)
+        {
+            //缩放后锚点偏移仍按原图尺寸算（TextureManager::renderTexture），补差值让脚底仍落在格点
+            p.x += int(npc.tex->dx * (1 - npc.zoom));
+            p.y += int(npc.tex->dy * (1 - npc.zoom));
+        }
+        building_vec[building_count++] = { 2 * (1024 * (npc.x + npc.y) + npc.x), npc.tex, p, npc.zoom };
+    }
 
     auto sort_building = [](DrawInfo& d1, DrawInfo& d2)
     {
@@ -238,7 +268,7 @@ void MainScene::draw()
         brightness_v[0] = 1.0f;
         brightness_v[2] = 0;
         TextureManager::getInstance()->renderTexture(d.tex, d.p.x, d.p.y,
-            { ambient_color, 255, 1, 1, 0, 0, std::vector<Color>(4, ambient_color), brightness_v });
+            { ambient_color, 255, d.zoom, d.zoom, 0, 0, std::vector<Color>(4, ambient_color), brightness_v });
     }
     auto p = getWalkingPositionOnRender(cursor_x_, cursor_y_);
     TextureManager::getInstance()->renderTexture("mmap", 1, p.x, p.y, { { 255, 255, 255, 255 }, 128 });
@@ -261,7 +291,22 @@ void MainScene::backRun()
 void MainScene::dealEvent(EngineEvent& e)
 {
     auto engine = Engine::getInstance();
+    //待触发的交互：撞上 / 走近时方向键往往还按着，而随后的菜单每帧轮询方向，会把确认框的默认焦点从「確認」挪到「取消」
+    //（按住方向撞明雷 → 确认框一弹出焦点就在"取消"上）。等方向键都松开了才触发，期间不处理别的输入
+    if (pending_interact_.x >= 0)
+    {
+        cancelWalking();
+        way_que_.clear();
+        if (!directionHeld())
+        {
+            Point p = pending_interact_;
+            pending_interact_ = { -1, -1 };
+            interactNpc(npcAt(p.x, p.y));
+        }
+        return;
+    }
     bool arrived = updateWalking();
+    checkAutoNpcs();
     if (arrived
         && checkEntrance(man_x_, man_y_))
     {
@@ -277,6 +322,7 @@ void MainScene::dealEvent(EngineEvent& e)
         {
             towards_ = calTowards(man_x_, man_y_, target.x, target.y);
             checkEntrance(target.x, target.y);
+            requestInteract(npcAt(target.x, target.y));    //鼠标点到的人物 / 明雷：走到相邻后面向交互
         }
         walk_next_started_ = -1;
     }
@@ -287,15 +333,20 @@ void MainScene::dealEvent(EngineEvent& e)
         way_que_.clear();
         setMouseEventPoint(-1, -1);
         setVisible(true);
+        const int finished = force_submap_;    // 本轮要进的图；run() 期间脚本可能登记下一站（接引使带路 gosubmap）
         auto sub_map = std::make_shared<SubScene>(force_submap_);
         sub_map->setManViewPosition(force_submap_x_, force_submap_y_);
         sub_map->setTowards(towards_);
         sub_map->setForceBeginEvent(force_event_);
         sub_map->run();
         towards_ = sub_map->towards_;
+        reloadMainMapNpcs();    //回大地图：重建投放（明雷重生、剧情已办完的不再出现）
         //Fade::fadeIn(8);
-        force_submap_ = -1;
-        force_event_ = -1;
+        if (force_submap_ == finished)    // 期间没登记新的强制进图才清。读档进图也走这条路：在客栈里存档、读档后找接引使带路，下一站不能被这里抹掉（2026-12-13）
+        {
+            force_submap_ = -1;
+            force_event_ = -1;
+        }
     }
 
     // Tab激活控制台
@@ -316,6 +367,15 @@ void MainScene::dealEvent(EngineEvent& e)
         way_que_.clear();
         setMouseEventPoint(-1, -1);
         UI::getInstance()->run();
+    }
+    //面向投放的人物 / 明雷按确认（判定同 SubScene::dealEvent）
+    if ((e.type == EVENT_KEY_UP && (e.key.key == K_RETURN || e.key.key == K_SPACE))
+        || (e.type == EVENT_GAMEPAD_BUTTON_UP && e.gbutton.button == GAMEPAD_BUTTON_SOUTH))
+    {
+        cancelWalking();
+        int fx = man_x_, fy = man_y_;
+        getTowardsPosition(man_x_, man_y_, towards_, &fx, &fy);
+        requestInteract(npcAt(fx, fy));
     }
     //LOG("{} {} {}\n",current_frame_, Engine::getTicks(), Timer::getNowAsString());
     int x = man_x_, y = man_y_;
@@ -426,6 +486,22 @@ void MainScene::dealEvent(EngineEvent& e)
         {
             FindWay(x, y, p.x, p.y);
         }
+        else if (auto npc = npcAt(p.x, p.y); npc && npc->kind != MainMapNpc::Stand)
+        {
+            //同"点建筑找入口"：寻路到其四邻的可走格，走到后的交互见上方 mouse_event 到达逻辑
+            std::vector<Point> ps;
+            for (auto& d : DIRS)
+            {
+                if (canWalk(p.x + d[0], p.y + d[1])) { ps.push_back({ p.x + d[0], p.y + d[1] }); }
+            }
+            if (!ps.empty())
+            {
+                RandomDouble r;
+                Point q = ps[r.rand_int(ps.size())];
+                FindWay(x, y, q.x, q.y);
+                setMouseEventPoint(p.x, p.y);
+            }
+        }
         //如果是建筑，在此建筑的附近试图查找入口
         if (isBuilding(p.x, p.y))
         {
@@ -485,6 +561,7 @@ void MainScene::dealEvent(EngineEvent& e)
 void MainScene::onEntrance()
 {
     calViewRegion();
+    reloadMainMapNpcs();
     //if (force_submap_ >= 0)
     //{
     //    forceEnterSubScene(force_submap_, force_submap_x_, force_submap_y_);
@@ -510,6 +587,11 @@ void MainScene::tryWalk(int x, int y)
         {
             setManPosition(x, y);
         }
+    }
+    else if (auto npc = npcAt(x, y); npc && npc->kind == MainMapNpc::Monster)
+    {
+        requestInteract(npc);    //撞上明雷即开战（等方向键松开后的那一帧触发）
+        return;
     }
     step_++;
     if (isWater(man_x_, man_y_))
@@ -556,10 +638,7 @@ bool MainScene::canWalk(int x, int y)
     {
         return false;
     }
-    else
-    {
-        return true;
-    }
+    return npcAt(x, y) == nullptr;    //投放的人物与明雷一律挡路
 }
 
 bool MainScene::checkEntrance(int x, int y, bool only_check /*= false*/)
@@ -602,6 +681,7 @@ bool MainScene::checkEntrance(int x, int y, bool only_check /*= false*/)
                 sub_map->setManViewPosition(s->EntranceX, s->EntranceY);
                 sub_map->run();
                 towards_ = sub_map->towards_;
+                reloadMainMapNpcs();    //回大地图：重建投放
                 //Fade::fadeIn(8);
                 return true;
             }
@@ -623,4 +703,165 @@ void MainScene::forceEnterSubScene(int submap_id, int x, int y, int event)
     }
     force_event_ = event;
     setVisible(false);
+}
+
+void MainScene::reloadMainMapNpcs()
+{
+    npcs_.clear();
+    last_x_ = man_x_;
+    last_y_ = man_y_;    //刚进大地图不触发 auto 型：走到相邻格才算
+    std::string path = GameUtil::PATH() + "script/mainmap-npc.txt";
+    if (const char* override_path = std::getenv("KYS_AUTOTEST_MAINNPC")) { path = override_path; }    //回归用：清单指到临时文件，不碰游戏目录
+    if (!filefunc::fileExist(path))
+    {
+        LOG("[mainmap] list file not found, feature off\n");
+        return;
+    }
+    auto is_int = [](const std::string& s) { return !s.empty() && s.find_first_not_of("-0123456789") == std::string::npos; };
+    static const std::pair<const char*, MainMapNpc::Kind> KINDS[] = {
+        { "monster", MainMapNpc::Monster }, { "auto", MainMapNpc::Auto }, { "talk", MainMapNpc::Talk }, { "stand", MainMapNpc::Stand } };
+    int line_no = 0;
+    for (auto& line : strfunc::splitString(filefunc::readFileToString(path), "\n"))
+    {
+        line_no++;
+        if (!line.empty() && line.back() == '\r') { line.pop_back(); }    //Windows 编辑器存出的 CRLF
+        auto f = strfunc::splitString(line, ",");
+        if (f.empty() || f[0].empty() || f[0][0] == '#') { continue; }
+        auto skip = [&](const char* why) { LOG("[mainmap] skip line {}: {} ({})\n", line_no, line, why); };
+        auto drop = [&](const char* kind, int x, int y, const char* why) { LOG("[mainmap] drop {} at ({},{}): {}\n", kind, x, y, why); };
+        MainMapNpc npc;
+        const char* kind_name = nullptr;
+        for (auto& [name, kind] : KINDS)
+        {
+            if (f[0] == name) { kind_name = name; npc.kind = kind; break; }
+        }
+        if (!kind_name) { skip("kind"); continue; }
+        if (f.size() < 4 || !is_int(f[1]) || !is_int(f[2])) { skip("x, y"); continue; }
+        npc.x = atoi(f[1].c_str());
+        npc.y = atoi(f[2].c_str());
+        //贴图：fightNNN = 战斗站立帧（帧号 = fightframe.txt 首个可用 style 的每向帧数，规则同 SubScene::placeTeammatesAtHome）；smap:N = 小地图站桩
+        const auto& pic = f[3];
+        if (pic.rfind("fight", 0) == 0 && is_int(pic.substr(5)))
+        {
+            auto group_name = std::format("fight/fight{:03}", atoi(pic.c_str() + 5));
+            std::vector<int> frames;
+            strfunc::findNumbers(TextureManager::getInstance()->getTextureGroup(group_name)->getFileContent("fightframe.txt"), &frames);
+            for (int k = 0; k + 1 < frames.size(); k += 2)
+            {
+                if (frames[k + 1] > 0)
+                {
+                    npc.tex = TextureManager::getInstance()->getTexture(group_name, frames[k + 1]);
+                    break;
+                }
+            }
+        }
+        else if (pic.rfind("smap:", 0) == 0 && is_int(pic.substr(5)))
+        {
+            npc.zoom = 0.72;    //小地图人物帧比大地图主角高三到五成
+            npc.tex = TextureManager::getInstance()->getTexture("smap", atoi(pic.c_str() + 5));
+        }
+        if (npc.tex) { npc.tex->load(); }
+        if (!npc.tex || !npc.tex->tex[0]) { skip("pic"); continue; }
+        //贴图之后：剩 0 个 = 仅 stand；剩 1 个 = 事件号或阵号（正整数）；剩 2 个 = 仅 stand 的条件；剩 3 个 = 事件号 + 条件
+        size_t rest = f.size() - 4;
+        bool has_event = (rest == 1 || rest == 3), has_cond = (rest == 2 || rest == 3);
+        bool ok = (rest == 0 && npc.kind == MainMapNpc::Stand) || (has_event && npc.kind != MainMapNpc::Stand)
+            || (rest == 2 && npc.kind == MainMapNpc::Stand);
+        ok = ok && (!has_event || (is_int(f[4]) && atoi(f[4].c_str()) > 0));
+        if (has_cond)
+        {
+            size_t c = has_event ? 5 : 4;    //条件位、条件值的位置
+            int bit = atoi(f[c].c_str()), value = atoi(f[c + 1].c_str());
+            ok = ok && is_int(f[c]) && is_int(f[c + 1]) && bit > 0 && (value == 0 || value == 1);
+            npc.cond_bit = bit;
+            npc.cond_value = value;
+        }
+        if (!ok) { skip("event or condition"); continue; }
+        if (has_event) { npc.battle_or_event = atoi(f[4].c_str()); }
+        if (!npcConditionMet(npc))
+        {
+            LOG("[mainmap] npc at ({},{}) hidden (condition)\n", npc.x, npc.y);
+            continue;
+        }
+        if (isOutLine(npc.x, npc.y)) { drop(kind_name, npc.x, npc.y, "out of map"); continue; }
+        if (isBuilding(npc.x, npc.y)) { drop(kind_name, npc.x, npc.y, "on building"); continue; }
+        if (npc.x == man_x_ && npc.y == man_y_) { drop(kind_name, npc.x, npc.y, "player here"); continue; }
+        if (npcAt(npc.x, npc.y)) { drop(kind_name, npc.x, npc.y, "duplicate cell"); continue; }
+        npcs_.push_back(npc);
+    }
+    LOG("[mainmap] loaded {} npcs from {}\n", npcs_.size(), path);
+}
+
+void MainScene::refreshNpcConditions()
+{
+    for (auto it = npcs_.begin(); it != npcs_.end();)
+    {
+        if (npcConditionMet(*it)) { ++it; }
+        else
+        {
+            LOG("[mainmap] npc at ({},{}) gone (condition)\n", it->x, it->y);
+            it = npcs_.erase(it);
+        }
+    }
+}
+
+void MainScene::checkAutoNpcs()
+{
+    if (man_x_ == last_x_ && man_y_ == last_y_) { return; }
+    last_x_ = man_x_;
+    last_y_ = man_y_;
+    for (auto& d : DIRS)
+    {
+        auto npc = npcAt(man_x_ + d[0], man_y_ + d[1]);
+        if (npc && npc->kind == MainMapNpc::Auto && !npc->triggered) { requestInteract(npc); return; }
+    }
+}
+
+void MainScene::requestInteract(MainMapNpc* npc)
+{
+    if (!npc) { return; }
+    cancelWalking();
+    way_que_.clear();
+    setMouseEventPoint(-1, -1);
+    total_step_ = 0;
+    pending_interact_ = { npc->x, npc->y };
+}
+
+bool MainScene::directionHeld()
+{
+    auto engine = Engine::getInstance();
+    for (auto k : { K_LEFT, K_RIGHT, K_UP, K_DOWN, K_A, K_D, K_W, K_S })
+    {
+        if (engine->checkKeyPress(k)) { return true; }
+    }
+    for (auto b : { GAMEPAD_BUTTON_DPAD_LEFT, GAMEPAD_BUTTON_DPAD_RIGHT, GAMEPAD_BUTTON_DPAD_UP, GAMEPAD_BUTTON_DPAD_DOWN })
+    {
+        if (engine->gameControllerGetButton(b)) { return true; }
+    }
+    return false;
+}
+
+void MainScene::interactNpc(MainMapNpc* npc)
+{
+    if (!npc) { return; }
+    cancelWalking();
+    way_que_.clear();
+    setMouseEventPoint(-1, -1);
+    total_step_ = 0;
+    int x = npc->x, y = npc->y, id = npc->battle_or_event;
+    if (npc->kind == MainMapNpc::Monster)
+    {
+        //先移除再开战：战毕即消失，按住方向键不会原地反复触发
+        npcs_.erase(npcs_.begin() + (npc - npcs_.data()));
+        bool win = Event::getInstance()->tryBattle(id, 0);    //第二参 0 = 战败不给经验
+        LOG("[mainmap] monster at ({},{}) battle #{} {}, removed\n", x, y, id, win ? "win" : "lose");
+        if (win) { Event::getInstance()->tryRecruitPet(id); }    //打赢后判定收服野怪（不满足条件时静默）
+    }
+    else if (npc->kind != MainMapNpc::Stand)
+    {
+        LOG("[mainmap] {} npc at ({},{}) event {}\n", npc->kind == MainMapNpc::Auto ? "auto" : "talk", x, y, id);
+        npc->triggered = true;
+        Event::getInstance()->callEvent(id);    //无小地图上下文：脚本只能用对话 / 战斗 / 物品 / 标记位类指令（依赖小地图的见 Event.cpp 判空）
+        refreshNpcConditions();                 //剧情置位后当场消失；此后 npc 可能已失效，不要再碰
+    }
 }

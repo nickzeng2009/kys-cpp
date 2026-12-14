@@ -81,6 +81,7 @@ void UIStatus::draw()
             button_medicine_->setVisible(role_->Medicine > 0);
             button_detoxification_->setVisible(role_->Detoxification > 0);
             button_leave_->setVisible(role_->ID != 0);
+            button_leave_->setText(role_->isPet() ? "放生" : "離隊");    //宠物不在离队事件名单里，走放生（Event::leaveTeam 会先卸下它的装备）
             button_equip0_->setVisible(true);
             button_equip1_->setVisible(true);
             button_learning_book_->setVisible(true);
@@ -436,7 +437,18 @@ void UIStatus::onPressedOK()
     }
     else if (menu_->getResult() == 2)
     {
-        Event::getInstance()->callLeaveEvent(role_);
+        if (role_->isPet())
+        {
+            if (Event::getInstance()->askSelect(std::format("當真要放生{}？", role_->Name)))
+            {
+                Event::getInstance()->leaveTeam(role_->ID);
+                role_ = nullptr;
+            }
+        }
+        else
+        {
+            Event::getInstance()->callLeaveEvent(role_);
+        }
         //role_ = nullptr;
     }
     if (menu_->getResult() >= 3 && menu_->getResult() < 7)

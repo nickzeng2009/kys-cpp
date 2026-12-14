@@ -767,6 +767,15 @@ void BattleScene::onEntrance()
         setRoleInitState(r);
         r->Progress = 0;
     }
+    // 测试钩子：设 KYS_AUTOTEST_AUTOBATTLE 时全员 AI 代打（无头验证用，不设零行为）。
+    //必须放在 setRoleInitState 之后——那里面有 r->Auto = r->Team，放在 readBattleInfo 末尾会被它改回（2026-12-12 对照实测我方 Auto=0）
+    if (std::getenv("KYS_AUTOTEST_AUTOBATTLE"))
+    {
+        for (auto r : battle_roles_)
+        {
+            r->Auto = 1;
+        }
+    }
     //排序
     sortRoles();
     acting_role_ = battle_roles_[0];
@@ -921,14 +930,6 @@ void BattleScene::readBattleInfo()
         man_y_ = battle_roles_[0]->Y();
     }
 
-    // 测试钩子：设 KYS_AUTOTEST_AUTOBATTLE 时全员 AI 代打（无头验证用，不设零行为）
-    if (std::getenv("KYS_AUTOTEST_AUTOBATTLE"))
-    {
-        for (auto r : battle_roles_)
-        {
-            r->Auto = 1;
-        }
-    }
 }
 
 void BattleScene::setRoleInitState(Role* r)
@@ -3535,6 +3536,9 @@ void BattleScene::calExpGot()
     }
 
     auto show_exp = std::make_shared<ShowExp>();
+    //无头回归：战斗期间按键一律被拒，经验界面与升级 / 化形对比框关不掉——设了自动战斗就各自停约 90 帧自己关（不设零行为）。
+    //必须写在 run() 之前：run() 是阻塞的，画面卡在它里面，后面的设置永远走不到
+    if (std::getenv("KYS_AUTOTEST_AUTOBATTLE")) { show_exp->setStayFrame(90); }
     if (result_ == 0)
     {
         show_exp->setText("勝利獲得經驗");
@@ -3549,6 +3553,7 @@ void BattleScene::calExpGot()
 
     //升级，修炼物品
     auto diff = std::make_shared<ShowRoleDifference>();
+    if (std::getenv("KYS_AUTOTEST_AUTOBATTLE")) { diff->setStayFrame(90); }
     for (auto r : alive_teammate)
     {
         if (exit_)
@@ -3595,10 +3600,19 @@ void BattleScene::calExpGot()
             r->levelUp();
             change++;
         }
-        if (change)
+        //巨蟒化形（2026-12-12 主人裁定：只有巨蟒、25 级当场化形、规则仍是宠物）。人形战斗包不在就保持原样——
+        //readFightFrame 对空包读不到帧数，化形后战斗里会隐身。r0 是化形前的样子，对比框一左一右。
+        //日志写在弹框之前：对比框只认按键，而无头回归在战斗期间按不了键
+        auto human_pack = TextureManager::getInstance()->getTextureGroup(std::format("fight/fight{:03}", Role::PYTHON_HUMAN_HEAD));
+        bool transformed = r->ID == Role::PYTHON_ID && human_pack->getTextureCount() > 0 && r->tryPythonTransform();
+        if (transformed)
+        {
+            LOG("[pet] python transformed at level {} (head {} -> {})\n", r->Level, Role::PYTHON_HEAD, Role::PYTHON_HUMAN_HEAD);
+        }
+        if (change || transformed)
         {
             diff->setTwinRole(&r0, r);
-            diff->setText("升級");
+            diff->setText(transformed ? "化形" : "升級");
             diff->run();
         }
 

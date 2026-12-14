@@ -123,22 +123,26 @@ bool Event::loadEventData()
 bool Event::callEvent(int event_id, RunNode* subscene, int supmap_id, int item_id, int event_index, int x, int y)
 {
     bool ret = true;
-    // 回家队友专用号段（2026-11-24）：5000+编号=对话，6000+编号=对其使用物品
-    if (event_id >= 5000 && event_id < 7000)
+    // 回家队友专用号段（2026-11-24）：5000+编号=对话，6000+编号=对其使用物品。
+    //2026-11-24 起按数字段分；2026-12-11 改为按触发方式分流、上限扩到 8000（homeEventKind）——
+    //编号≥1000 的队友（七美、宠物）对话号≥6000，原先在家讲话会被当成用物品
+    int home_role = -1;
+    int home_kind = homeEventKind(event_id, item_id, home_role);
+    if (home_kind != HomeEventNone)
     {
         subscene_ = dynamic_cast<SubScene*>(subscene);
         // 与下方原版路径同构：newTalk 只 setContent + run(false)（不入栈），对话框须由这里压入绘制栈
         talk_box_->setExit(false);
         talk_box_->setVisible(true);
         RunNode::addIntoDrawTop(talk_box_);
-        if (event_id < 6000)
+        if (home_kind == HomeEventItem)
         {
-            teammateChat(event_id - 5000);
+            item_id_ = item_id;    // 与脚本 isUsingItem 同源的当前物品
+            teammateItem(home_role);
         }
         else
         {
-            item_id_ = item_id;    // 与脚本 isUsingItem 同源的当前物品
-            teammateItem(event_id - 6000);
+            teammateChat(home_role);
         }
         RunNode::removeFromDraw(talk_box_);
         clearTalkBox();
@@ -341,7 +345,8 @@ bool Event::callEvent(int event_id, RunNode* subscene, int supmap_id, int item_i
 SubMapInfo* Event::getSubMapRecordFromID(int submap_id)
 {
     auto submap_record = Save::getInstance()->getSubMapInfo(submap_id);
-    if (submap_record == nullptr) { submap_record = subscene_->getMapInfo(); }
+    //大地图上下文没有小地图：返回空，由调用方判空
+    if (submap_record == nullptr) { submap_record = subscene_ ? subscene_->getMapInfo() : nullptr; }
     return submap_record;
 }
 
@@ -730,7 +735,9 @@ bool Event::inTeam(int role_id)
 
 void Event::setSubMapLayerData(int submap_id, int layer, int x, int y, int v)
 {
-    getSubMapRecordFromID(submap_id)->LayerData(layer, x, y) = v;
+    auto s = getSubMapRecordFromID(submap_id);
+    if (!s) { LOG("[event] setSubMapLayerData ignored: no subscene\n"); return; }
+    s->LayerData(layer, x, y) = v;
 }
 
 bool Event::haveItemBool(int item_id)
@@ -767,6 +774,10 @@ void Event::leaveTeam(int role_id)
                 save->Team[j] = save->Team[j + 1];
             }
             save->Team[TEAMMATE_COUNT - 1] = -1;
+            if (auto r = save->getRole(role_id); r && r->isPet())
+            {
+                r->releaseEquip();    //宠物离队（放生 / 剧情里的 LeaveTeam）先卸装备，免得物品一直挂在它身上
+            }
             break;
         }
     }
@@ -1027,6 +1038,7 @@ void Event::openSubMap(int submap_id)
 
 void Event::setTowards(int towards)
 {
+    if (!subscene_) { LOG("[event] setTowards ignored: no subscene\n"); return; }
     subscene_->towards_ = (Towards)towards;
     subscene_->force_man_pic_ = -1;
 }
@@ -1101,6 +1113,7 @@ bool Event::checkFemaleInTeam()
 
 void Event::play2Amination(int event_index1, int begin_pic1, int end_pic1, int event_index2, int begin_pic2, int end_pic2)
 {
+    if (!subscene_) { LOG("[event] play2Amination ignored: no subscene\n"); return; }
     auto e1 = subscene_->getMapInfo()->Event(event_index1);
     auto e2 = subscene_->getMapInfo()->Event(event_index2);
     if (e1 && e2)
@@ -1119,6 +1132,7 @@ void Event::play2Amination(int event_index1, int begin_pic1, int end_pic1, int e
 
 void Event::play3Amination(int event_index1, int begin_pic1, int end_pic1, int event_index2, int begin_pic2, int event_index3, int begin_pic3)
 {
+    if (!subscene_) { LOG("[event] play3Amination ignored: no subscene\n"); return; }
     auto e1 = subscene_->getMapInfo()->Event(event_index1);
     auto e2 = subscene_->getMapInfo()->Event(event_index2);
     auto e3 = subscene_->getMapInfo()->Event(event_index2);
@@ -1215,6 +1229,7 @@ void Event::openAllSubMap()
 
 bool Event::checkEventID(int event_index, int value)
 {
+    if (!subscene_) { LOG("[event] checkEventID ignored: no subscene\n"); return false; }
     return subscene_->getMapInfo()->Event(event_index)->Event1 == value;
 }
 
@@ -1271,10 +1286,111 @@ void Event::fightForTop()
 //所有人离队
 void Event::allLeave()
 {
+    auto save = Save::getInstance();
     for (int i = 1; i < TEAMMATE_COUNT; i++)
     {
-        Save::getInstance()->Team[i] = -1;
+        if (auto r = save->getRole(save->Team[i]); r && r->isPet())
+        {
+            r->releaseEquip();
+        }
+        save->Team[i] = -1;
     }
+}
+
+namespace
+{
+    //收服野怪规则表（2026-12-11）：明雷阵号 → (宠物编号, 蛤蟆功等级索引要求 = 显示等级 − 1)。不在表里的阵号不触发
+    constexpr int FROG_MAGIC_ID = 22;    //蛤蟆功
+    struct PetRecruitRule { int battle_id, pet_id, frog_level_index; };
+    constexpr PetRecruitRule PET_RECRUIT_RULES[] = {
+        { 61, 1215, 0 }, { 62, 1215, 0 }, { 63, 1215, 0 }, { 64, 1215, 0 }, { 65, 1215, 0 },    //蜘蛛：蛤蟆功 1 级起
+        { 89, 1216, 3 },                                                                   //鱷魚：4 级起
+        { 5, 1217, 6 }, { 6, 1217, 6 },                                                    //雪怪：7 级起
+        { 66, 1218, 9 },                                                                   //巨蟒：10 级
+    };
+}
+
+int Event::homeEventKind(int event_id, int item_id, int& role_id)
+{
+    role_id = -1;
+    if (event_id < HOME_EVENT_BEGIN || event_id >= HOME_EVENT_END) { return HomeEventNone; }
+    if (item_id >= 0)
+    {
+        role_id = event_id - 6000;
+        return HomeEventItem;
+    }
+    role_id = event_id - 5000;
+    return HomeEventChat;
+}
+
+int Event::petRecruitCandidate(int battle_id)
+{
+    auto save = Save::getInstance();
+    for (const auto& rule : PET_RECRUIT_RULES)
+    {
+        if (rule.battle_id != battle_id) { continue; }
+        auto pet = save->getRole(rule.pet_id);
+        if (!pet)
+        {
+            LOG("[pet] battle #{} has no pet role {} in this save, skip\n", battle_id, rule.pet_id);    //iOS 等缺宠物行的存档
+            return -1;
+        }
+        int frog = save->getRole(0)->getMagicLevelIndex(FROG_MAGIC_ID);    //未学为 -1
+        if (frog < rule.frog_level_index)
+        {
+            LOG("[pet] battle #{} needs frog magic level index {}, has {}\n", battle_id, rule.frog_level_index, frog);
+            return -1;
+        }
+        if (teamIsFull())
+        {
+            LOG("[pet] battle #{} team is full, skip\n", battle_id);
+            return -1;
+        }
+        for (auto id : save->Team)
+        {
+            auto r = save->getRole(id);
+            if (r && r->isPet())
+            {
+                LOG("[pet] battle #{} already has pet {} ({}), skip\n", battle_id, r->ID, r->Name);
+                return -1;
+            }
+        }
+        return rule.pet_id;
+    }
+    return -1;
+}
+
+bool Event::tryRecruitPet(int battle_id)
+{
+    int pet_id = petRecruitCandidate(battle_id);
+    if (pet_id < 0) { return false; }
+    //50% 概率；KYS_AUTOTEST_PET_ALWAYS 供无头回归跳过掷骰
+    if (!std::getenv("KYS_AUTOTEST_PET_ALWAYS") && rand_.rand_int(2) != 0)
+    {
+        LOG("[pet] battle #{} roll failed\n", battle_id);
+        return false;
+    }
+    auto pet = Save::getInstance()->getRole(pet_id);
+    LOG("[pet] battle #{} offers pet {} ({})\n", battle_id, pet->ID, pet->Name);
+    //大地图上下文：对话框由这里压入 / 移出绘制栈（做法同回家队友那段）
+    talk_box_->setExit(false);
+    talk_box_->setVisible(true);
+    RunNode::addIntoDrawTop(talk_box_);
+    bool take = askSelect(std::format("{}伏低身子，似有歸順之意．可要收牠入隊？", pet->Name));
+    if (take)
+    {
+        pet->resetAsNewPet();
+        join(pet->ID);
+        newTalk(std::format("{}加入了隊伍．", pet->Name), pet->HeadID, 0, -1);
+        LOG("[pet] recruited pet {} ({})\n", pet->ID, pet->Name);
+    }
+    else
+    {
+        LOG("[pet] player declined pet {}\n", pet->ID);
+    }
+    RunNode::removeFromDraw(talk_box_);
+    clearTalkBox();
+    return take;
 }
 
 bool Event::checkSubMapPic(int submap_id, int event_index, int pic)
@@ -1295,6 +1411,7 @@ bool Event::checkSubMapPic(int submap_id, int event_index, int pic)
 
 bool Event::check14BooksPlaced()
 {
+    if (!subscene_) { LOG("[event] check14BooksPlaced ignored: no subscene\n"); return false; }
     for (int i = 11; i <= 24; i++)
     {
         if (subscene_->getMapInfo()->Event(i)->CurrentPic != 4664)
@@ -1307,9 +1424,26 @@ bool Event::check14BooksPlaced()
 
 void Event::backHome(int event_index1, int begin_pic1, int end_pic1, int event_index2, int begin_pic2, int end_pic2)
 {
+    if (!subscene_) { LOG("[event] backHome ignored: no subscene\n"); return; }
     subscene_->forceManPic(-2);
     play2Amination(event_index1, begin_pic1, end_pic1, event_index2, begin_pic2, end_pic2);
     RunNode::exitAll(1);
+    forceExit();
+}
+
+//帶路：把主角直接送进目标子场景的指定位置（2026-12-13，河洛客栈接引使）。与读档 / 控制台传送同一条路径——
+//MainScene::dealEvent 开头消费 force_submap_；大地图坐标由脚本先用 setMainMapPosition 设到该图外景入口，以后走出该图就站在山门外
+void Event::goToSubMap(int submap_id, int x, int y)
+{
+    if (!subscene_ || !Save::getInstance()->getSubMapInfo(submap_id) || x < 0 || y < 0)
+    {
+        LOG("[event] goToSubMap ignored: subscene={}, submap {} ({}, {})\n", subscene_ != nullptr, submap_id, x, y);
+        return;
+    }
+    MainScene::getInstance()->forceEnterSubScene(submap_id, x, y);
+    //只关当前子场景及其之上的节点：按下标 1 关，在测试入口（读档后强制进图，标题界面还在栈底）会把大地图也关掉、游戏直接退出
+    int index = subscene_->shared_from_this() ? RunNode::rootIndexOf(subscene_->shared_from_this()) : -1;
+    RunNode::exitAll(index > 0 ? index : 1);
     forceExit();
 }
 
@@ -1386,7 +1520,8 @@ int Event::getTeamMember(int index) const
 
 void Event::setSubMapEventData(int submap_id, int event_index, int offset, int value)
 {
-    auto* event = getSubMapRecordFromID(submap_id)->Event(event_index);
+    auto* s = getSubMapRecordFromID(submap_id);
+    auto* event = s ? s->Event(event_index) : nullptr;
     if (event)
     {
         *(MAP_INT*)(event + offset) = value;
@@ -1395,13 +1530,15 @@ void Event::setSubMapEventData(int submap_id, int event_index, int offset, int v
 
 int Event::getSubMapEventData(int submap_id, int event_index, int offset)
 {
-    auto* event = getSubMapRecordFromID(submap_id)->Event(event_index);
+    auto* s = getSubMapRecordFromID(submap_id);
+    auto* event = s ? s->Event(event_index) : nullptr;
     return event ? *(MAP_INT*)(event + offset) : 0;
 }
 
 int Event::getSubMapLayerData(int submap_id, int layer, int x, int y)
 {
-    return getSubMapRecordFromID(submap_id)->LayerData(layer, x, y);
+    auto* s = getSubMapRecordFromID(submap_id);
+    return s ? s->LayerData(layer, x, y) : 0;
 }
 
 int Event::getEventKey()
@@ -1915,6 +2052,26 @@ void Event::teammateChat(int role_id)
     if (!r) { return; }
     LOG("[home] teammateChat {} ({})\n", role_id, r->Name);
     clearTalkBox();
+    if (r->isPythonHumanForm())
+    {
+        //巨蟒化形后会说话了（规则仍是宠物，只有台词按人形给；台词待主人定稿）
+        newTalk(r->HP < r->MaxHP / 3 ? "「嘶……鱗下還隱隱作痛，不礙事．」" : "「洞裏潮氣重，我在這兒曬曬太陽．」", r->HeadID, 0, -1);
+        return;
+    }
+    if (r->isPet())
+    {
+        //宠物不会说话：按种类给动作描述，受伤 / 平时各一句（台词主人 2026-12-11 定稿）
+        static const char* PET_HOME_TALK[4][2] = {
+            { "蜘蛛蜷在牆角，八隻眼睛半闔着，腿部微微顫動．", "蜘蛛沿著牆角吐絲結網，見你看牠，停了停，又低了頭．" },
+            { "鱷魚趴在水缸邊，尾巴拖在地上，一動不動．", "鱷魚半個身子浸在水缸裏，只露出一雙眼睛，慢悠悠地眨了一下．" },
+            { "雪怪抱著膝蓋坐在簷下，白毛上沾著血跡，見你走近，低低地哼了一聲．", "雪怪蹲在院裏捧著一隻大碗舔得乾乾淨淨，見你看牠，咧嘴露出一口白牙．" },
+            { "巨蟒盤在樑柱上，信子吐得斷斷續續，鱗片間滲著血．", "巨蟒從房樑上垂下頭來，繞著你的手腕鬆鬆纏了一圈，又滑開了．" },
+        };
+        int i = r->ID - 1215;
+        if (i < 0 || i >= 4) { return; }
+        newTalk(r->HP < r->MaxHP / 3 ? PET_HOME_TALK[i][0] : PET_HOME_TALK[i][1], r->HeadID, 0, -1);
+        return;
+    }
     if (r->HP < r->MaxHP / 3)
     {
         newTalk(std::format("{}受了傷，臉色發白：「這點傷……不礙事．」", r->Name), r->HeadID, 0, -1);
@@ -2001,15 +2158,16 @@ bool Event::hasMagic(int role_id, int magic_id)
 
 // 门派学武功数据驱动：武功与价格读 sect 表（tools/add_sect_table.py 维护），
 // 掌门脚本经 getsectmagic/learnsectmagic 按槽位访问，调派换武功零脚本改动
-// 12 槽价目：入门60/镇派150，武库十档 40-150（slot2-6 原四档 + slot7-12 扩容档）
-static constexpr int SectMagicPrice[12] = { 60, 150, 40, 80, 120, 150,
-                                            40, 80, 120, 150, 150, 150 };
+// 28 槽价目（2026-12-13 由 12 扩容）：入门60 / 镇派150，武库 slot3-12 原十档不动；
+// 新增 slot13-28 由贱到贵 40×2 / 60×2 / 80×4 / 120×4 / 150×4——学武功菜单按槽序列出，即按价目排
+static constexpr int SectMagicPrice[SECT_MAGIC_SLOTS] = { 60, 150, 40, 80, 120, 150, 40, 80, 120, 150, 150, 150,
+                                                          40, 40, 60, 60, 80, 80, 80, 80, 120, 120, 120, 120, 150, 150, 150, 150 };
 
 int Event::getSectMagic(int slot)
 {
     auto r = playerRole();
     auto save = Save::getInstance();
-    if (!r || slot < 0 || slot >= 12 || r->SectID < 0 || r->SectID >= save->getSectCount())
+    if (!r || slot < 0 || slot >= SECT_MAGIC_SLOTS || r->SectID < 0 || r->SectID >= save->getSectCount())
     {
         return -1;
     }
@@ -2025,7 +2183,7 @@ std::string Event::getSectMagicName(int slot)
 
 int Event::getSectMagicPrice(int slot)
 {
-    return slot >= 0 && slot < 12 ? SectMagicPrice[slot] : 0;
+    return slot >= 0 && slot < SECT_MAGIC_SLOTS ? SectMagicPrice[slot] : 0;
 }
 
 int Event::learnSectMagic(int slot)
@@ -2040,4 +2198,9 @@ int Event::learnSectMagic(int slot)
     r->SectContribution -= price;
     oldLearnMagic(0, mid, 0);
     return 1;
+}
+
+int Event::getSectMagicCount()
+{
+    return SECT_MAGIC_SLOTS;
 }

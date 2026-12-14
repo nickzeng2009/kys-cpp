@@ -348,12 +348,7 @@ Role* Save::getTeamMate(int i)
     {
         return nullptr;
     }
-    int r = Team[i];
-    if (r < 0 || r >= roles_mem_.size())
-    {
-        return nullptr;
-    }
-    return roles_[r];
+    return getRole(Team[i]);    //队伍里存的是角色编号：按编号取（原写法 roles_[编号] 把编号当行序，编号≥1000 的队友会取空）
 }
 
 Item* Save::getItemByBagIndex(int i)

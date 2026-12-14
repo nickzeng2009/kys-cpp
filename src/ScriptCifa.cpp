@@ -190,6 +190,7 @@ int ScriptCifa::registerEventFunctions()
     REGISTER_CIFA(getSectMagic);
     REGISTER_CIFA(getSectMagicName);
     REGISTER_CIFA(getSectMagicPrice);
+    REGISTER_CIFA(getSectMagicCount);
     REGISTER_CIFA(learnSectMagic);
     REGISTER_CIFA(breakStoneGate);
     REGISTER_CIFA(fightForTop);
@@ -197,6 +198,7 @@ int ScriptCifa::registerEventFunctions()
     REGISTER_CIFA(checkSubMapPic);
     REGISTER_CIFA(check14BooksPlaced);
     REGISTER_CIFA(backHome);
+    REGISTER_CIFA(goToSubMap);
     REGISTER_CIFA(setSexual);
     REGISTER_CIFA(shop);
     REGISTER_CIFA(playMusic);

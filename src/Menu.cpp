@@ -280,12 +280,56 @@ void MenuText::setStrings(std::vector<std::string> strings)
     }
     w_ = 10 * len;
     h_ = 25 * strings.size();
+    page_ = 0;
+    layoutPage();
 
     childs_text_.clear();
     for (int i = 0; i < strings_.size(); i++)
     {
         childs_text_[strings_[i]] = childs_[i];
     }
+}
+
+// 长清单分页（2026-12-13，门派槽由 12 扩到 28：学武功菜单最多 29 项，一屏放不下）。
+// 条目不超过一页时 layoutPage 什么都不做、寻路走 RunNode 原来的几何算法，短菜单行为不变。
+// 超过一页时只显示当前页：上下键走到页边界即翻页，到头绕回另一端；返回上次的选中项时自动翻到它所在页。
+void MenuText::layoutPage()
+{
+    if ((int)childs_.size() <= PAGE_ROWS) { return; }
+    int rows = 0;
+    for (int i = 0; i < (int)childs_.size(); i++)
+    {
+        bool shown = i / PAGE_ROWS == page_;
+        childs_[i]->setVisible(shown);
+        if (shown)
+        {
+            childs_[i]->setPosition(x_, y_ + rows * 25);    // 子节点是绝对坐标（父节点 setPosition 时整体平移），别写回相对原点
+            rows++;
+        }
+    }
+    h_ = 25 * rows;
+}
+
+int MenuText::findNextVisibleChild(int i0, Direct direct)
+{
+    if ((int)childs_.size() <= PAGE_ROWS)
+    {
+        return RunNode::findNextVisibleChild(i0, direct);
+    }
+    int step = (direct == DirectDown || direct == DirectRight) ? 1 : -1;
+    int i1 = (i0 + step + (int)childs_.size()) % (int)childs_.size();
+    page_ = i1 / PAGE_ROWS;
+    layoutPage();
+    return i1;
+}
+
+void MenuText::onEntrance()
+{
+    bool valid = start_ >= 0 && start_ < (int)childs_.size();
+    page_ = (int)childs_.size() > PAGE_ROWS && valid ? start_ / PAGE_ROWS : 0;
+    layoutPage();
+    if ((int)childs_.size() > PAGE_ROWS && valid) { active_child_ = start_; }    // Menu::onEntrance 只在重入时把焦点放回 start_；分页时选中项必须落在它所在的页
+    Menu::onEntrance();
 }
 
 std::string MenuText::getStringFromResult(int i)

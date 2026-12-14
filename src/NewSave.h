@@ -131,6 +131,7 @@ struct glz::meta<Role>
         , "好感度", &T::Favor
         , "婚姻", &T::MarriageID
         , "已修属性秘籍", &T::PracticedBookMask
+        , "装备限制", &T::EquipLimit
     );
 };
 
@@ -359,7 +360,24 @@ struct glz::meta<Sect>
         "需资质", &T::NeedIQ,
         "需品德", &T::NeedMorality,
         "性别限制", &T::NeedSexual,
-        "掌门", &T::LeaderID
+        "掌门", &T::LeaderID,
+        // 镇派武功13-28（2026-12-13 扩容）放末尾：与 ALTER TABLE ADD COLUMN 的落表位置一致；旧档缺列时读表按列名跳过
+        "镇派武功13", [](auto&& s) -> auto& { return s.Magics[12]; },
+        "镇派武功14", [](auto&& s) -> auto& { return s.Magics[13]; },
+        "镇派武功15", [](auto&& s) -> auto& { return s.Magics[14]; },
+        "镇派武功16", [](auto&& s) -> auto& { return s.Magics[15]; },
+        "镇派武功17", [](auto&& s) -> auto& { return s.Magics[16]; },
+        "镇派武功18", [](auto&& s) -> auto& { return s.Magics[17]; },
+        "镇派武功19", [](auto&& s) -> auto& { return s.Magics[18]; },
+        "镇派武功20", [](auto&& s) -> auto& { return s.Magics[19]; },
+        "镇派武功21", [](auto&& s) -> auto& { return s.Magics[20]; },
+        "镇派武功22", [](auto&& s) -> auto& { return s.Magics[21]; },
+        "镇派武功23", [](auto&& s) -> auto& { return s.Magics[22]; },
+        "镇派武功24", [](auto&& s) -> auto& { return s.Magics[23]; },
+        "镇派武功25", [](auto&& s) -> auto& { return s.Magics[24]; },
+        "镇派武功26", [](auto&& s) -> auto& { return s.Magics[25]; },
+        "镇派武功27", [](auto&& s) -> auto& { return s.Magics[26]; },
+        "镇派武功28", [](auto&& s) -> auto& { return s.Magics[27]; }
     );
 };
 

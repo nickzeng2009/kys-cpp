@@ -41,7 +41,13 @@ public:
 
     MenuText(std::vector<std::string> items);
     void setStrings(std::vector<std::string> items);
+    virtual int findNextVisibleChild(int i0, Direct direct) override;
+    virtual void onEntrance() override;
+    void layoutPage();    // 长清单分页：只显示当前页
     //void draw() override;
+
+    int page_ = 0;
+    static constexpr int PAGE_ROWS = 22;    // 一页最多 22 行（学武功菜单 y=150 起、25px/行，逻辑屏高 720）
 
     std::vector<std::string> strings_;
     std::map<std::string, std::shared_ptr<RunNode>> childs_text_;

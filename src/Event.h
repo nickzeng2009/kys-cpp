@@ -154,10 +154,23 @@ public:
     // 回家队友系统（2026-11-24）：小蝦米居队友在场对话/用物品/玉佩求婚
     void teammateChat(int role_id);
     void teammateItem(int role_id);
+    // 收服野怪（2026-12-11）
+    //tryRecruitPet：明雷战斗胜利后调用，返回是否收服入队；阵号不在表内 / 条件不满足 / 未掷中时静默返回 false
+    //petRecruitCandidate：收服资格（不含概率与确认框），返回此刻可收服的宠物编号，不具备返回 -1 并打日志
+    bool tryRecruitPet(int battle_id);
+    int petRecruitCandidate(int battle_id);
+    // 回家队友专用号段（5000–7999）的分流：带物品触发的是用物品（6000+编号），否则是对话（5000+编号）。
+    //编号≥1000 的队友两个数字段重叠，不能按数字段分。返回 HomeEventNone / Chat / Item，role_id 带回对应角色编号
+    enum HomeEvent { HomeEventNone = 0, HomeEventChat, HomeEventItem };
+    static int homeEventKind(int event_id, int item_id, int& role_id);
+    //回家队友专用号段的上下限（2026-12-11 由 7000 扩到 8000）：投放、绘制、撤桩三处统一引用，别再各写各的数字
+    static constexpr int HOME_EVENT_BEGIN = 5000;
+    static constexpr int HOME_EVENT_END = 8000;
     // 门派学武功数据驱动（sect 表槽位）：武功/价格不再硬编码于掌门脚本
-    int getSectMagic(int slot);            // 玩家门派槽位武功（0-5），空槽/无门派 -1
+    int getSectMagic(int slot);            // 玩家门派槽位武功（0-27），空槽/无门派 -1
     std::string getSectMagicName(int slot);
-    int getSectMagicPrice(int slot);       // 槽位档位价：入门60/镇派150/武库40,80,120,150
+    int getSectMagicPrice(int slot);       // 槽位档位价：入门60/镇派150/武库40-150
+    int getSectMagicCount();               // 槽数（28）：脚本循环用 getsectmagiccount()，别再写死 12
     int learnSectMagic(int slot);          // 1=习得 0=已会 -1=贡献不足 -2=无效槽
     void breakStoneGate();
     void fightForTop();
@@ -165,6 +178,7 @@ public:
     bool checkSubMapPic(int submap_id, int event_index, int pic);
     bool check14BooksPlaced();
     void backHome(int event_index1, int begin_pic1, int end_pic1, int event_index2, int begin_pic2, int end_pic2);
+    void goToSubMap(int submap_id, int x, int y);    // 帶路：直接送进目标子场景（cifa: gotosubmap），不在子场景里时忽略
     void setSexual(int role_id, int value);
     void shop();
     void playMusic(int music_id);

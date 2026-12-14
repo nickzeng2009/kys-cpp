@@ -327,6 +327,10 @@ bool Role::canUseItem(Item* i)
     }
     else if (i->ItemType == 1 || i->ItemType == 2)
     {
+        if (!canEquipByLimit(i))
+        {
+            return false;    //「装备限制」位图（收服野怪）：蜘蛛什么都不能装备，鱷魚只能防具，雪怪武器防具
+        }
         if (!canPracticeBySexual(i))
         {
             return false;    //性别不符：女/无性修不得自宫秘籍，门派武功秘籍只传本门性别
@@ -546,6 +550,16 @@ int Role::getLevelUpExp(int level)
     return level_up_list()[level - 1];
 }
 
+//巨蟒化形：25 级起换人形形象。readFightFrame 只在 FightFrame[0] < 0 时才重读战斗包的 fightframe.txt，
+//人形包的帧数与原包不同，换包后必须清缓存（缓存只在运行态，不落存档）
+bool Role::tryPythonTransform()
+{
+    if (ID != PYTHON_ID || Level < PYTHON_HUMAN_LEVEL || HeadID != PYTHON_HEAD) { return false; }
+    HeadID = PYTHON_HUMAN_HEAD;
+    FightFrame[0] = -1;
+    return true;
+}
+
 //物品经验值是否足够
 bool Role::canFinishedItem()
 {
@@ -608,6 +622,80 @@ void Role::markPracticedBook(Item* i)
     {
         PracticedBookMask |= 1 << index;
     }
+}
+
+bool Role::canEquipByLimit(Item* i)
+{
+    if (i == nullptr || EquipLimit < 0) { return true; }
+    int bit = 0;
+    if (i->ItemType == 1)
+    {
+        bit = i->EquipType == 0 ? 1 : 2;    //装备类：0 武器，其余按防具
+    }
+    else if (i->ItemType == 2)
+    {
+        bit = 4;
+    }
+    return bit == 0 || (EquipLimit & bit) != 0;
+}
+
+void Role::randomizeInitialStats()
+{
+    RandomDouble r;
+    MaxHP = 25 + r.rand_int(26);
+    HP = MaxHP;
+    MaxMP = 25 + r.rand_int(26);
+    MP = MaxMP;
+    MPType = r.rand_int(2);
+    IncLife = 1 + r.rand_int(10);
+    Attack = 25 + r.rand_int(6);
+    Speed = 25 + r.rand_int(6);
+    Defence = 25 + r.rand_int(6);
+    Medicine = 25 + r.rand_int(6);
+    UsePoison = 25 + r.rand_int(6);
+    Detoxification = 25 + r.rand_int(6);
+    Fist = 25 + r.rand_int(6);
+    Sword = 25 + r.rand_int(6);
+    Knife = 25 + r.rand_int(6);
+    Unusual = 25 + r.rand_int(6);
+    HiddenWeapon = 25 + r.rand_int(6);
+    IQ = 1 + r.rand_int(100);
+    for (auto& e : EquipMagic)
+    {
+        e = MagicID[0];
+    }
+}
+
+void Role::resetAsNewPet()
+{
+    releaseEquip();
+    for (auto& level : MagicLevel)
+    {
+        level = 0;    //专属武功回到 1 级
+    }
+    Level = 1;
+    Exp = 0;
+    Hurt = 0;
+    Poison = 0;
+    if (ID == PYTHON_ID && HeadID != PYTHON_HEAD)    //化形过的巨蟒被放生后再收：从头修起，形象还原成蛇
+    {
+        HeadID = PYTHON_HEAD;
+        FightFrame[0] = -1;
+    }
+    randomizeInitialStats();    //末尾把四个装备武功槽设为第 1 门所会武功（即专属武功）
+}
+
+void Role::releaseEquip()
+{
+    auto save = Save::getInstance();
+    for (int id : { Equip0, Equip1, PracticeItem })
+    {
+        if (auto item = save->getItem(id))
+        {
+            item->User = -1;
+        }
+    }
+    Equip0 = Equip1 = PracticeItem = -1;
 }
 
 void Role::equip(Item* i)

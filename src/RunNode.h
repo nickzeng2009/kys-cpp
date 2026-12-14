@@ -92,6 +92,9 @@ public:
     }
 
     std::shared_ptr<RunNode> getChild(int i) { return childs_[i]; }
+    int getY() const { return y_; }         // 只读访问：分页自测要核对子节点的位置与菜单高度
+    int getX() const { return x_; }
+    int getHeight() const { return h_; }
 
     std::vector<std::shared_ptr<RunNode>>& getChilds() { return childs_; }
 
@@ -185,11 +188,22 @@ public:
 
     //static void clearEvent(BP_Event& e) { e.type = BP_FIRSTEVENT; }
     static std::shared_ptr<RunNode> getCurrentTopDraw() { return root_.back(); }
+    static int rootIndexOf(const std::shared_ptr<RunNode>& node)    // 节点在绘制栈里的下标，不在栈里返回 -1（goToSubMap 用它只关当前子场景及以上）
+    {
+        for (int i = 0; i < (int)root_.size(); i++)
+        {
+            if (root_[i] == node)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
 
     void setAllChildState(int s);
     void setAllChildVisible(bool v);
 
-    int findNextVisibleChild(int i0, Direct direct);
+    virtual int findNextVisibleChild(int i0, Direct direct);    // MenuText 长清单分页要换寻路
     int findFristVisibleChild();
 
     void setExit(bool e) { exit_ = e; }
