@@ -6,7 +6,7 @@
   ② 仓库 resources/game/script/event-cifa/ 下随仓库发布的脚本——在 git 仓库内按 git ls-files 取；否则取该目录下全部 .cifa
 目标：<游戏目录>/script/event-cifa/。内容不同的已有文件先备份到 <游戏目录>/script/event-cifa_backup_<时间>/，再覆盖；
      每个写入的文件都读回校验。幂等：重复运行只会显示「相同，跳过」。
-只动 <游戏目录>/script/event-cifa/ 下的 .cifa 文件，不碰其它任何东西。
+只动 <游戏目录>/script/event-cifa/ 下的 .cifa 文件和大地图投放清单 <游戏目录>/script/mainmap-npc.txt，不碰其它任何东西。
 
 用法：
   python3 script/install.py <游戏目录>            安装（是具体游戏目录本身，不是上一级打包目录）
@@ -24,6 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "script" / "event-cifa"
+LIST_SRC = ROOT / "script" / "mainmap-npc.txt"          # 大地图投放清单（人物 / 明雷），与 event-cifa 同级
+LIST_NAME = LIST_SRC.name
 REPO_DIR = ROOT / "resources/game/script/event-cifa"
 
 
@@ -60,6 +62,23 @@ def collect():
     return sources, clash
 
 
+def install_list(game, dry_run):
+    """大地图投放清单 → <游戏目录>/script/mainmap-npc.txt。相同跳过；内容不同先备份再覆盖；读回校验。"""
+    dst = game / "script" / LIST_NAME
+    if dst.exists() and sha256_file(dst) == sha256_file(LIST_SRC):
+        print(f"大地图清单 {LIST_NAME}：相同，跳过")
+        return
+    existed = dst.exists()
+    if dry_run:
+        print(f"   将{'覆盖（先备份）' if existed else '新增'}: script/{LIST_NAME}")
+        return
+    if existed:
+        shutil.copy2(dst, game / "script" / f"{LIST_NAME}.bak_{time.strftime('%Y%m%d_%H%M%S')}")
+    shutil.copy2(LIST_SRC, dst)
+    assert sha256_file(dst) == sha256_file(LIST_SRC), f"写入后校验失败：{LIST_NAME}"
+    print(f"大地图清单 {LIST_NAME}：已{'覆盖（旧版已备份）' if existed else '写入'}并读回校验")
+
+
 def install(game, dry_run):
     script_dir = game / "script"
     if not script_dir.is_dir():
@@ -83,6 +102,8 @@ def install(game, dry_run):
     if dry_run:
         for name in overwrite[:20]:
             print("   将覆盖（先备份）:", name)
+        if LIST_SRC.exists():
+            install_list(game, True)
         print("[dry-run] 未写任何文件")
         return 0
     target.mkdir(parents=True, exist_ok=True)
@@ -96,6 +117,8 @@ def install(game, dry_run):
         shutil.copy2(sources[name], target / name)
         assert sha256_file(target / name) == sha256_file(sources[name]), f"写入后校验失败：{name}"
     print(f"完成：写入 {len(new) + len(overwrite)} 个文件并逐个读回校验" + (f"；被覆盖的旧文件已备份到 {backup}" if backup else ""))
+    if LIST_SRC.exists():
+        install_list(game, False)
     print("剧情脚本每次触发时从磁盘读取，无需重启游戏；新人物与新剧情要新开档才会出现（旧存档里没有这些数据）。")
     return 0
 
@@ -138,16 +161,24 @@ def self_test(game):
         got = {p.name: sha256_file(p) for p in (fake / "script/event-cifa").glob("*.cifa")}
         check(f"安装后 = 原版 {len(original)} + 发布 {len(sources)}，脚本集合相同", set(got) == set(expect))
         check("安装后逐个文件内容一致", got == expect)
+        check("大地图清单已安装且内容一致",
+              (fake / "script" / LIST_NAME).is_file() and sha256_file(fake / "script" / LIST_NAME) == sha256_file(LIST_SRC))
         print("  （重复安装）")
         rc = install(fake, False)
         check("重复安装返回 0", rc == 0)
         check("重复安装不产生备份目录", not list((fake / "script").glob("event-cifa_backup_*")))
+        check("重复安装时大地图清单不产生备份", not list((fake / "script").glob(f"{LIST_NAME}.bak_*")))
+        (fake / "script" / LIST_NAME).write_text("# 过时的旧版本\n", encoding="utf-8")
         (fake / "script/event-cifa/512.cifa").write_text("// 过时的旧版本\n", encoding="utf-8")
         print("  （存在旧版本时安装）")
         install(fake, False)
         bak = list((fake / "script").glob("event-cifa_backup_*"))
         check("旧版本先备份再覆盖", len(bak) == 1 and (bak[0] / "512.cifa").read_text(encoding="utf-8") == "// 过时的旧版本\n"
               and sha256_file(fake / "script/event-cifa/512.cifa") == expect["512.cifa"])
+        list_bak = list((fake / "script").glob(f"{LIST_NAME}.bak_*"))
+        check("大地图清单旧版本先备份再覆盖",
+              len(list_bak) == 1 and list_bak[0].read_text(encoding="utf-8") == "# 过时的旧版本\n"
+              and sha256_file(fake / "script" / LIST_NAME) == sha256_file(LIST_SRC))
     failed = results.count(False)
     print(f"自检 {len(results) - failed}/{len(results)} 通过" + ("" if not failed else "；有失败"))
     return 1 if failed else 0

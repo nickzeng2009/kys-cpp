@@ -1,5 +1,63 @@
-// 陽立地（role 1102，明教第三十三代弟子）——M5 投放 NPC，事件號=人物編號+1000
+// 陽立地（role 1102，明教前教主陽頂天）——M5 投放 NPC，事件號=人物編號+1000
+// 2026-12-13 起為明教拜師對象兼代師（推薦信事件 3003 掛在本樁 E2）：張無忌可入隊（71 / 72 / 955），不宜兼掌門，拜师与师父菜单由 70 / 75 移交到此
+if (getsect() == 3)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < getsectmagiccount(); i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 1102, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < getsectmagiccount(); i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (learnsectmagic(slot) > 0) { Talk(format("老夫傳你%s，好生修習．", getsectmagicname(slot)), 1102, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 1102, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除崆峒弟子，賞貢獻20）"))
+    {
+        Talk("崆峒派與我明教素來不睦，常來尋釁．你去擋他們一陣，切記點到為止，勿傷人命．", 1102, 0, 0);
+        if (trybattlescale(17, 0, -1))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 1102, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 1102, 0, 0); }
+        exit();
+    }
+    if (askselect("叛出明教？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出明教？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("教中恩義，就此一筆勾銷．此去山高水遠，望你善自珍重．", 1102, 0, 0);
+        }
+        exit();
+    }
+}
 Talk("（教主殿外的断崖边，一个白衣老者背手而立，望着云海。他明明站着，却给人一种坐着王座的感觉）", 1102, 0, 0);
 Talk("（他没回头，声音平缓，像在说别人的事）乾坤大挪移，老夫練到第六層，就走火了。（他抬起右手，五指微颤，随即握成拳，颤抖止住）成昆那狗賊，毀的不只是老夫。", 1102, 0, 0);
 Talk("（他终于转身。那双眼睛里没有威压，只有一种看透了什么的疲倦）無忌那孩子當教主，比老夫強。（他自嘲一笑）老夫守的是一把火，他守的是——一羣人。施主，轉告山下那些還在叫『魔教』的人：陽頂天沒死透。他只是……終於想明白了自己錯在哪裡。", 1102, 0, 0);
 exit();
+

@@ -4,14 +4,14 @@ if (askselect("向師父請教武學？（否=門派事務）"))
 {
         int i, alllearned, quit, r, slot;
         alllearned = 1;
-        for (i = 0; i < 12; i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        for (i = 0; i < getsectmagiccount(); i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
         if (alllearned) { Talk("該學的都學了，好生用功．", 68, 0, 0); exit(); }
         quit = 0;
         while (!quit)
         {
             names = {"占"};
             slots = {-1};
-            for (i = 0; i < 12; i++)
+            for (i = 0; i < getsectmagiccount(); i++)
             {
                 if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
                 {
