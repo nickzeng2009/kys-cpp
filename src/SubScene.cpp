@@ -491,6 +491,66 @@ void SubScene::onEntrance()
     calViewRegion();
     towards_ = MainScene::getInstance()->towards_;
 
+    // 测试钩子（2026-12-14）：KYS_AUTOTEST_USEITEM=<物品号>:<x>,<y> 时，进图后不走物品栏，
+    // 直接把主角朝向转向目标格并调 checkEvent2，等价于玩家按 ESC / 鼠标右键开物品栏、
+    // 选中一个 ItemType 为 0 的物品使用后引擎做的事（见本文件 dealEvent 的
+    // EVENT_KEY_UP(K_ESCAPE) / BUTTON_RIGHT 分支）。主角必须站在目标格上下左右相邻的一格；
+    // 不相邻、或物品不在背包里 / ItemType 不是 0，就 LOG 说明原因并以退出码 2 结束。
+    // 事件跑完后设 KYS_AUTOTEST_USEITEM_SAVE 时存 99 号档并 LOG，最后 exit(0)。
+    // （不设这两个环境变量时零行为；主角位置由
+    // KYS_AUTOTEST_LOAD=<档>:<图>:<x>,<y> 决定，必须配合使用。）
+    if (const char* useitem_env = std::getenv("KYS_AUTOTEST_USEITEM"))
+    {
+        int item_id = -1, tx = -1, ty = -1;
+        if (sscanf(useitem_env, "%d:%d,%d", &item_id, &tx, &ty) != 3)
+        {
+            LOG("[autotest] useitem bad spec {} (want <item>:<x>,<y>)\n", useitem_env);
+            std::exit(2);
+        }
+        // 真实路径的两道前置检查（src/SubScene.cpp:310-316：item 非空且 item->ItemType == 0
+        // 才调 checkEvent2）。少一道就会与玩家所见不符：物品不在背包里时脚本照样跑
+        // （AddItemWithoutHint 找不到那一叠会新开一格把数量写成 -1）； ItemType 被改离 0 时
+        // 玩家用不了它，靠这个钩子做的回归却照样通过。物品号 <= 0 也要拦：-1 能通过 sscanf，
+        // checkEvent2 收到 -1 会走成对话事件 E1。
+        Item* use_item = (item_id > 0) ? Save::getInstance()->getItem(item_id) : nullptr;
+        if (!use_item || use_item->ItemType != 0
+            || !Event::getInstance()->haveItemBool(item_id))
+        {
+            auto why = std::format("item={} 不可用（背包里没有 / ItemType 不是 0 / 物品号 <= 0）", item_id);
+            LOG("[autotest] useitem skipped: {}\n", why);
+            std::exit(2);
+        }
+        int tw = calTowards(man_x_, man_y_, tx, ty);
+        // 目标格是不是真在这四个朝向上：calTowards 只分四个对角象限，斜角格、远格都会给出
+        // 一个「看着对」的朝向（例：主角 (19,23)、目标 (20,23) 得 Towards_RightDown=1，
+        // getTowardsPosition 才落到 (20,23)）。用 getTowardsPosition 反算回来的格子校验；
+        // 目标格就是主角自己站的那一格时 calTowards 返回 Towards_None，getTowardsPosition
+        // 遇 None 不改 fx/fy，反算校验会放行并让 checkEvent 走 Event3 那一支（在聖堂站在
+        // 槽 4/5 或 6-10 上就会把结局事件 1015/1016 直接触发掉），所以 None 单独判掉。
+        int fx = man_x_, fy = man_y_;
+        getTowardsPosition(man_x_, man_y_, tw, &fx, &fy);
+        auto head = std::format("item={} at ({},{}) man=({},{}) towards={} facing=({},{})",
+                                item_id, tx, ty, man_x_, man_y_, tw, fx, fy);
+        LOG("[autotest] useitem {}\n", head);
+        if (tw == Towards_None || fx != tx || fy != ty)
+        {
+            auto skip = std::format("({},{}) 不是 ({},{}) 的上下左右相邻格", tx, ty, man_x_, man_y_);
+            LOG("[autotest] useitem skipped: {}\n", skip);
+            std::exit(2);
+        }
+        towards_ = tw;
+        bool fired = checkEvent2(man_x_, man_y_, towards_, item_id);
+        auto tail = std::format("{} item={} at ({},{})",
+                                fired ? "triggered" : "no E2 event", item_id, tx, ty);
+        LOG("[autotest] useitem {}\n", tail);
+        if (std::getenv("KYS_AUTOTEST_USEITEM_SAVE"))
+        {
+            Save::getInstance()->save(99);
+            LOG("[autotest] useitem saved to 99\n");
+        }
+        std::exit(0);
+    }
+
     // 回家队友系统（2026-11-24）：小蝦米居（图70；图0是胡斐居，勿混淆）队友下队在场（运行态，不落存档）
     if (submap_info_->ID == 70)
     {
