@@ -1,0 +1,80 @@
+// 3023.cifa —— 少林門派事務（學武功 / 門派任務 / 叛門 / 還俗）
+// 来源：511.cifa 第 2–76 行 if (getsect() == 0) { … } 分支，原样搬入（2026-12-15）
+// 用途：剧情换桩变体（518.cifa 玄慈线）末尾 callevent(3023) 调用，让少林弟子在
+//       变体桩上仍能用门派事务；不含 511.cifa 的原著支线（Talk 1880 段与换桩 513/515）。
+// 说话人 role 70 = 玄慈（與 511.cifa 同）。
+if (getsect() == 0)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < getsectmagiccount(); i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 70, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < getsectmagiccount(); i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                r = learnsectmagic(slot);
+                if (r > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 70, 0, 0); }
+                else if (r == -3) { Talk("我少林武功只傳男弟子，你已非完身，請回吧．", 70, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 70, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除金輪寺番僧，賞貢獻20）"))
+    {
+        Talk("金輪寺番僧在外為非作歹，壞我佛門清名．你去懲戒他們，揚我少林正聲．", 70, 0, 0);
+        if (trybattlescale(99, 0, -1))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 70, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 70, 0, 0); }
+        exit();
+    }
+    if (askselect("是否還俗離寺？（須闖十八羅漢陣，武功保留，可再拜各派）"))
+    {
+        if (askselect("十八羅漢陣乃少林地獄關，闖不過便留下，當真要闖？"))
+        {
+            Talk("阿彌陀佛．師弟塵緣未了，佛門不強留——只是這十八羅漢陣，須得你自己走出來．", 70, 0, 0);
+            if (trybattle(140, 0))
+            {
+                setsect(-1, 0);
+                Talk("十八羅漢陣破，塵緣自了．去吧，少林之門永遠為你敞開．", 70, 0, 0);
+            }
+            else
+            {
+                Talk("阿彌陀佛，羅漢陣未破，這寺門，暫時還出不去．養好了傷，再來闖吧．", 70, 0, 0);
+            }
+        }
+        exit();
+    }
+    if (askselect("叛出少林？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出少林？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("阿彌陀佛．你既無心向佛，老衲也留你不得．從此恩斷義絕，好自為之．", 70, 0, 0);
+        }
+        exit();
+    }
+}

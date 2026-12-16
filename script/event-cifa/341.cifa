@@ -1,5 +1,4 @@
 // M6 拜師接線（tools/setup_m6_sects.py）
-if (isusingitem(201)) { callevent(3009); exit(); }
 // 2026-12-05 雪山支線《金烏刀法》：弟子未完成者先走 3112（史婆婆 1198 觸發；此處作掌門提醒入口）
 if (getsect() == 9 && fmod(floor(getrole(0, "无用") / 1638400), 2) == 0) { callevent(3112); exit(); }
 if (getsect() == 9) { callevent(3015); exit(); }

@@ -1,0 +1,62 @@
+// 3027.cifa —— 古墓門派事務（學武功 / 門派任務 / 叛門）
+// 来源：438.cifa 第 16–72 行 if (getsect() == 5) { … } 分支，原样搬入（2026-12-15）
+// 用途：古墓弟子在剧情换桩变体（993.cifa / 441.cifa，小龍女线）的「拒絕再入队」分支 callevent(3027) 调用，
+//       也能用门派事务；不含 438.cifa 的原著对话（Talk 1494/1495/1496 段）。
+// 说话人 role 59 = 小龍女（與 438.cifa 同）。
+if (getsect() == 5)
+{
+    if (askselect("向師父請教武學？（否=門派事務）"))
+    {
+        int i, alllearned, quit, r, slot;
+        alllearned = 1;
+        for (i = 0; i < getsectmagiccount(); i++) { if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i))) { alllearned = 0; } }
+        if (alllearned) { Talk("該學的都學了，好生用功．", 59, 0, 0); exit(); }
+        quit = 0;
+        while (!quit)
+        {
+            names = {"占"};
+            slots = {-1};
+            for (i = 0; i < getsectmagiccount(); i++)
+            {
+                if (getsectmagic(i) >= 0 && !hasmagic(0, getsectmagic(i)))
+                {
+                    names.push_back(getsectmagicname(i) + "（貢獻" + to_string(getsectmagicprice(i)) + "）");
+                    slots.push_back(i);
+                }
+            }
+            names.push_back("返回");
+            r = menu(260, 150, names);
+            if (r <= 0) { quit = 1; }
+            else if (r >= size(names) - 1) { quit = 1; }
+            else
+            {
+                slot = slots[r];
+                if (slot == 1 && getmarried() != -2) { Talk("此掌法須心碎之人方可領悟，你與它的緣分未到．", 59, 0, 0); }
+                else                 if (learnsectmagic(slot) > 0) { Talk(format("為師傳你%s，好生修習．", getsectmagicname(slot)), 59, 0, 0); }
+                else { Talk("貢獻不足，先去做門派任務吧．", 59, 0, 0); }
+            }
+        }
+        exit();
+    }
+    if (askselect("執行門派任務？（剿除採花賊田伯光，賞貢獻20）"))
+    {
+        Talk("江湖上有個採花賊田伯光，作惡多端．你去除了他，也算了樁功德．", 59, 0, 0);
+        if (trybattlescale(53, 0, -1))
+        {
+            addcontribution(20);
+            Talk("幹得好，這是你的貢獻．", 59, 0, 0);
+        }
+        else { Talk("勝敗乃兵家常事，去準備好再來．", 59, 0, 0); }
+        exit();
+    }
+    if (askselect("叛出古墓？（不可逆，聲望-50）"))
+    {
+        if (askselect("當真要叛出古墓？"))
+        {
+            setsect(-2, 0);
+            addfame(-50);
+            Talk("你既無心留在古墓，便去吧．師徒之情，就此斷了．", 59, 0, 0);
+        }
+        exit();
+    }
+}
